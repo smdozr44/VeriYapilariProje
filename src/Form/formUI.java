@@ -11,6 +11,8 @@ public class formUI {
 
     JFrame form = new JFrame();
 
+    JTabbedPane sekmeler = new JTabbedPane();
+    JPanel yonetimPaneli = new JPanel();
     JPanel baslikPanel = new JPanel();
     JPanel formPanel = new JPanel();
     JPanel tabloPanel = new JPanel();
@@ -65,7 +67,10 @@ public class formUI {
         form.setResizable(false);
         form.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         form.setLocationRelativeTo(null);
-        form.setLayout(null);
+        yonetimPaneli.setLayout(null);
+        sekmeler.addTab("Etkinlik Yönetimi", yonetimPaneli);
+        sekmeler.addTab("Etkinlik Sorgula", new EtkinlikSorguPaneli());
+        form.add(sekmeler);
     }
 
 
@@ -83,9 +88,9 @@ public class formUI {
         tabloPanel.setBackground(Color.WHITE);
         tabloPanel.setLayout(null);
 
-        form.add(baslikPanel);
-        form.add(formPanel);
-        form.add(tabloPanel);
+        yonetimPaneli.add(baslikPanel);
+        yonetimPaneli.add(formPanel);
+        yonetimPaneli.add(tabloPanel);
     }
 
 
@@ -376,12 +381,12 @@ public class formUI {
 
     public void pencereBoyutuDegisti() {
 
-        form.addComponentListener(new ComponentAdapter() {
+        yonetimPaneli.addComponentListener(new ComponentAdapter() {
 
             @Override
             public void componentResized(ComponentEvent e) {
-                int genislik = form.getContentPane().getWidth();
-                int yukseklik = form.getContentPane().getHeight();
+                int genislik = yonetimPaneli.getWidth();
+                int yukseklik = yonetimPaneli.getHeight();
 
                 baslikPanel.setBounds(0, 0, genislik, 100);
                 formPanel.setBounds(20, 120, (int) (genislik * 0.30), yukseklik - 140);
