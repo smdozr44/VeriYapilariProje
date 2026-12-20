@@ -50,7 +50,7 @@ public class BasvuruManager {
         return etkinlikler;
     }
 
-    // Basvuru zamanina gore artan siralama (en eski basvuru en basta)
+
     private void basvurulariZamanaGoreSirala() {
         for (int i = 0; i < tumBasvurular.size() - 1; i++) {
             for (int j = 0; j < tumBasvurular.size() - i - 1; j++) {

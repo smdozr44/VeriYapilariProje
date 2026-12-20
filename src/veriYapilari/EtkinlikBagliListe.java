@@ -34,7 +34,7 @@ public class EtkinlikBagliListe {
         boyut++;
     }
 
-    // Etkinlik adi ve turune gore arama
+
     public EtkinlikBagliListe adaVeTureGoreAra(String arananAd, String secilenTur) {
         EtkinlikBagliListe sonuc = new EtkinlikBagliListe();
         Locale tr = Locale.forLanguageTag("tr-TR");
@@ -54,7 +54,7 @@ public class EtkinlikBagliListe {
         return sonuc;
     }
 
-    // Tarihe gore artan siralama (Bubble Sort)
+
     public void tariheGoreSirala() {
         if (boyut < 2) {
             return;
@@ -78,7 +78,7 @@ public class EtkinlikBagliListe {
         } while (degisti);
     }
 
-    // Doluluk oranina gore azalan siralama (En dolu en ustte)
+
     public void dolulukOraninaGoreSirala() {
         if (boyut < 2) {
             return;
