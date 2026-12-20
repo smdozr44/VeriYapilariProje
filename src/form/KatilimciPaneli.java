@@ -7,6 +7,7 @@ import veriYapilari.KatilimciBagliListe;
 import veriYapilari.KatilimciDugumu;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
@@ -14,16 +15,22 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 import javax.swing.text.JTextComponent;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 
 public class KatilimciPaneli extends JPanel {
 
     private static final Color LACIVERT = new Color(23, 43, 77);
-    private static final Color ACIK_GRI = new Color(240, 243, 247);
-    private static final Color KENARLIK = new Color(200, 205, 215);
-    private static final Color YAZI = new Color(50, 50, 50);
+    private static final Color LACIVERT_HOVER = new Color(34, 62, 110);
+    private static final Color ARKA_PLAN = new Color(238, 242, 247);
+    private static final Color KENARLIK = new Color(212, 218, 228);
+    private static final Color YAZI = new Color(55, 62, 75);
+    private static final Color ZEBRA = new Color(247, 249, 252);
     private static final Color TURUNCU = new Color(230, 155, 45);
+    private static final Color TURUNCU_HOVER = new Color(212, 138, 30);
     private static final Color KIRMIZI = new Color(190, 55, 55);
+    private static final Color KIRMIZI_HOVER = new Color(165, 42, 42);
 
     private final KatilimciDosyaIslemleri dosyaIslemleri = new KatilimciDosyaIslemleri();
     private final BasvuruManager basvuruManager;
@@ -54,10 +61,12 @@ public class KatilimciPaneli extends JPanel {
 
     private void arayuzuOlustur() {
         setLayout(new BorderLayout());
+        setBackground(ARKA_PLAN);
         add(baslikPaneli(), BorderLayout.NORTH);
 
         JPanel govde = new JPanel(new BorderLayout(20, 0));
-        govde.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        govde.setBackground(ARKA_PLAN);
+        govde.setBorder(BorderFactory.createEmptyBorder(16, 20, 20, 20));
         govde.add(formPaneli(), BorderLayout.WEST);
         govde.add(tabloPaneli(), BorderLayout.CENTER);
         add(govde, BorderLayout.CENTER);
@@ -78,24 +87,41 @@ public class KatilimciPaneli extends JPanel {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(LACIVERT);
         panel.setPreferredSize(new Dimension(0, 80));
-        panel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 30));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 3, 0, TURUNCU),
+                BorderFactory.createEmptyBorder(12, 30, 10, 30)
+        ));
+
+        JPanel yaziPanel = new JPanel();
+        yaziPanel.setOpaque(false);
+        yaziPanel.setLayout(new BoxLayout(yaziPanel, BoxLayout.Y_AXIS));
 
         JLabel baslik = new JLabel("KAMPÜS ETKİNLİK YÖNETİM SİSTEMİ");
-        baslik.setFont(new Font("Arial", Font.BOLD, 25));
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 23));
         baslik.setForeground(Color.WHITE);
-        panel.add(baslik, BorderLayout.CENTER);
+
+        JLabel altBaslik = new JLabel("Katılımcı Kayıt, Güncelleme ve Numara Sorgulama");
+        altBaslik.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        altBaslik.setForeground(new Color(195, 210, 230));
+
+        yaziPanel.add(baslik);
+        yaziPanel.add(altBaslik);
+        panel.add(yaziPanel, BorderLayout.CENTER);
         return panel;
     }
 
     private JPanel formPaneli() {
         JPanel panel = new JPanel();
-        panel.setBackground(ACIK_GRI);
+        panel.setBackground(Color.WHITE);
         panel.setPreferredSize(new Dimension(350, 0));
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(KENARLIK),
+                BorderFactory.createEmptyBorder(20, 20, 20, 20)
+        ));
 
         JLabel baslik = new JLabel("KATILIMCI BİLGİLERİ");
-        baslik.setFont(new Font("Arial", Font.BOLD, 20));
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
         baslik.setForeground(LACIVERT);
         baslik.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -108,22 +134,22 @@ public class KatilimciPaneli extends JPanel {
         alanEkle(panel, "E-posta", epostaField, false);
 
         panel.add(Box.createVerticalStrut(10));
-        butonEkle(panel, ekleButonu, LACIVERT);
+        butonEkle(panel, ekleButonu, LACIVERT, LACIVERT_HOVER);
         panel.add(Box.createVerticalStrut(10));
-        butonEkle(panel, guncelleButonu, TURUNCU);
+        butonEkle(panel, guncelleButonu, TURUNCU, TURUNCU_HOVER);
         panel.add(Box.createVerticalStrut(10));
-        butonEkle(panel, silButonu, KIRMIZI);
+        butonEkle(panel, silButonu, KIRMIZI, KIRMIZI_HOVER);
 
         return panel;
     }
 
     private void alanEkle(JPanel hedef, String etiketMetni, JTextField alan, boolean sadeceRakam) {
         JLabel etiket = new JLabel(etiketMetni);
-        etiket.setFont(new Font("Arial", Font.BOLD, 14));
+        etiket.setFont(new Font("Segoe UI", Font.BOLD, 13));
         etiket.setForeground(YAZI);
         etiket.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        alan.setFont(new Font("Arial", Font.PLAIN, 14));
+        alan.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         alan.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(KENARLIK),
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)
@@ -139,40 +165,44 @@ public class KatilimciPaneli extends JPanel {
         hedef.add(Box.createVerticalStrut(12));
     }
 
-    private void butonEkle(JPanel hedef, JButton buton, Color renk) {
-        buton.setBackground(renk);
+    private void butonEkle(JPanel hedef, JButton buton, Color normalRenk, Color hoverRenk) {
+        buton.setBackground(normalRenk);
         buton.setForeground(Color.WHITE);
-        buton.setFont(new Font("Arial", Font.BOLD, 14));
+        buton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         buton.setFocusPainted(false);
         buton.setBorderPainted(false);
         buton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         buton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         buton.setPreferredSize(new Dimension(100, 38));
         buton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        hoverEkle(buton, normalRenk, hoverRenk);
         hedef.add(buton);
     }
 
     private JPanel tabloPaneli() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(KENARLIK),
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
 
         JPanel ustArama = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
         ustArama.setBackground(Color.WHITE);
 
         JLabel araEtiket = new JLabel("Katılımcı No:");
-        araEtiket.setFont(new Font("Arial", Font.BOLD, 14));
+        araEtiket.setFont(new Font("Segoe UI", Font.BOLD, 13));
         araEtiket.setForeground(YAZI);
 
-        aramaField.setFont(new Font("Arial", Font.PLAIN, 14));
+        aramaField.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         aramaField.setPreferredSize(new Dimension(220, 32));
         aramaField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(KENARLIK),
                 BorderFactory.createEmptyBorder(4, 8, 4, 8)
         ));
 
-        butonStili(araButonu, LACIVERT);
-        butonStili(tumunuGosterButonu, TURUNCU);
+        butonStili(araButonu, LACIVERT, LACIVERT_HOVER);
+        butonStili(tumunuGosterButonu, TURUNCU, TURUNCU_HOVER);
 
         ustArama.add(araEtiket);
         ustArama.add(aramaField);
@@ -188,12 +218,33 @@ public class KatilimciPaneli extends JPanel {
         };
 
         katilimciTablosu = new JTable(tabloModel);
-        katilimciTablosu.setFont(new Font("Arial", Font.PLAIN, 14));
-        katilimciTablosu.setRowHeight(34);
-        katilimciTablosu.getTableHeader().setFont(new Font("Arial", Font.BOLD, 14));
+        katilimciTablosu.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        katilimciTablosu.setRowHeight(36);
+        katilimciTablosu.setShowVerticalLines(false);
+        katilimciTablosu.setGridColor(new Color(230, 235, 242));
+        katilimciTablosu.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 14));
         katilimciTablosu.getTableHeader().setBackground(LACIVERT);
         katilimciTablosu.getTableHeader().setForeground(Color.WHITE);
+        katilimciTablosu.getTableHeader().setPreferredSize(new Dimension(0, 38));
         katilimciTablosu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        katilimciTablosu.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel c = (JLabel) super.getTableCellRendererComponent(
+                        table, value, isSelected, hasFocus, row, column);
+                c.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+                if (isSelected) {
+                    c.setBackground(LACIVERT);
+                    c.setForeground(Color.WHITE);
+                } else {
+                    c.setBackground((row % 2 == 0) ? Color.WHITE : ZEBRA);
+                    c.setForeground(new Color(45, 50, 60));
+                }
+                return c;
+            }
+        });
 
         katilimciTablosu.getColumnModel().getColumn(0).setMinWidth(0);
         katilimciTablosu.getColumnModel().getColumn(0).setMaxWidth(0);
@@ -205,19 +256,38 @@ public class KatilimciPaneli extends JPanel {
             }
         });
 
+        JScrollPane scroll = new JScrollPane(katilimciTablosu);
+        scroll.setBorder(BorderFactory.createLineBorder(KENARLIK));
+        scroll.getViewport().setBackground(Color.WHITE);
+
         panel.add(ustArama, BorderLayout.NORTH);
-        panel.add(new JScrollPane(katilimciTablosu), BorderLayout.CENTER);
+        panel.add(scroll, BorderLayout.CENTER);
         return panel;
     }
 
-    private void butonStili(JButton buton, Color renk) {
-        buton.setBackground(renk);
+    private void butonStili(JButton buton, Color normalRenk, Color hoverRenk) {
+        buton.setBackground(normalRenk);
         buton.setForeground(Color.WHITE);
-        buton.setFont(new Font("Arial", Font.BOLD, 13));
+        buton.setFont(new Font("Segoe UI", Font.BOLD, 13));
         buton.setFocusPainted(false);
         buton.setBorderPainted(false);
         buton.setPreferredSize(new Dimension(170, 32));
         buton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        hoverEkle(buton, normalRenk, hoverRenk);
+    }
+
+    private void hoverEkle(JButton buton, Color normalRenk, Color hoverRenk) {
+        buton.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                buton.setBackground(hoverRenk);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                buton.setBackground(normalRenk);
+            }
+        });
     }
 
     private void noktaliVirgulEngelle(JTextComponent alan, boolean sadeceRakam) {

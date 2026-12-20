@@ -7,17 +7,21 @@ import veriYapilari.EtkinlikDugumu;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 
 public class EtkinlikSorguPaneli extends JPanel {
 
     private static final Color LACIVERT = new Color(23, 43, 77);
-    private static final Color ACIK_GRI = new Color(240, 243, 247);
-    private static final Color KENARLIK = new Color(200, 205, 215);
-    private static final Color YAZI = new Color(50, 50, 50);
-    private static final Color SOLUK = new Color(110, 115, 125);
+    private static final Color LACIVERT_HOVER = new Color(34, 62, 110);
+    private static final Color ARKA_PLAN = new Color(238, 242, 247);
+    private static final Color KENARLIK = new Color(212, 218, 228);
+    private static final Color YAZI = new Color(50, 55, 65);
+    private static final Color SOLUK = new Color(110, 118, 130);
     private static final Color KIRMIZI = new Color(190, 55, 55);
     private static final Color TURUNCU = new Color(230, 155, 45);
+    private static final Color TURUNCU_HOVER = new Color(212, 138, 30);
 
     private final BasvuruManager basvuruManager;
     private EtkinlikBagliListe gosterilenListe = new EtkinlikBagliListe();
@@ -56,10 +60,12 @@ public class EtkinlikSorguPaneli extends JPanel {
 
     private void arayuzuOlustur() {
         setLayout(new BorderLayout());
+        setBackground(ARKA_PLAN);
         add(baslikPaneli(), BorderLayout.NORTH);
 
         JPanel govde = new JPanel(new BorderLayout(20, 0));
-        govde.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        govde.setBackground(ARKA_PLAN);
+        govde.setBorder(BorderFactory.createEmptyBorder(16, 20, 20, 20));
         govde.add(aramaPaneli(), BorderLayout.WEST);
         govde.add(detayPaneli(), BorderLayout.CENTER);
         add(govde, BorderLayout.CENTER);
@@ -89,37 +95,53 @@ public class EtkinlikSorguPaneli extends JPanel {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(LACIVERT);
         panel.setPreferredSize(new Dimension(0, 80));
-        panel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 30));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 3, 0, TURUNCU),
+                BorderFactory.createEmptyBorder(12, 30, 10, 30)
+        ));
+
+        JPanel yaziPanel = new JPanel();
+        yaziPanel.setOpaque(false);
+        yaziPanel.setLayout(new BoxLayout(yaziPanel, BoxLayout.Y_AXIS));
 
         JLabel baslik = new JLabel("KAMPÜS ETKİNLİK YÖNETİM SİSTEMİ");
-        baslik.setFont(new Font("Arial", Font.BOLD, 25));
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 23));
         baslik.setForeground(Color.WHITE);
 
-        panel.add(baslik, BorderLayout.CENTER);
+        JLabel altBaslik = new JLabel("Etkinlik Arama, Tarih ve Doluluk Sıralaması");
+        altBaslik.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        altBaslik.setForeground(new Color(195, 210, 230));
+
+        yaziPanel.add(baslik);
+        yaziPanel.add(altBaslik);
+        panel.add(yaziPanel, BorderLayout.CENTER);
         return panel;
     }
 
     private JPanel aramaPaneli() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
-        panel.setBackground(ACIK_GRI);
+        panel.setBackground(Color.WHITE);
         panel.setPreferredSize(new Dimension(360, 0));
-        panel.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(KENARLIK),
+                BorderFactory.createEmptyBorder(18, 20, 18, 20)
+        ));
 
         JPanel ust = new JPanel();
         ust.setOpaque(false);
         ust.setLayout(new BoxLayout(ust, BoxLayout.Y_AXIS));
 
         JLabel baslik = new JLabel("ETKİNLİK ARA & SIRALA");
-        baslik.setFont(new Font("Arial", Font.BOLD, 19));
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
         baslik.setForeground(LACIVERT);
         baslik.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel adEtiket = new JLabel("Etkinlik Adı");
-        adEtiket.setFont(new Font("Arial", Font.BOLD, 14));
+        adEtiket.setFont(new Font("Segoe UI", Font.BOLD, 13));
         adEtiket.setForeground(YAZI);
         adEtiket.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        aramaField.setFont(new Font("Arial", Font.PLAIN, 14));
+        aramaField.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         aramaField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(KENARLIK),
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)
@@ -128,28 +150,29 @@ public class EtkinlikSorguPaneli extends JPanel {
         aramaField.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel turEtiket = new JLabel("Etkinlik Türü");
-        turEtiket.setFont(new Font("Arial", Font.BOLD, 14));
+        turEtiket.setFont(new Font("Segoe UI", Font.BOLD, 13));
         turEtiket.setForeground(YAZI);
         turEtiket.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        turCombo.setFont(new Font("Arial", Font.PLAIN, 14));
+        turCombo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        turCombo.setBackground(Color.WHITE);
         turCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         turCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        butonStiliUygula(araButonu, LACIVERT);
+        butonStiliUygula(araButonu, LACIVERT, LACIVERT_HOVER);
 
         JPanel siralaPanel = new JPanel(new GridLayout(1, 2, 8, 0));
         siralaPanel.setOpaque(false);
         siralaPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         siralaPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        butonStiliUygula(tarihSiralaButonu, TURUNCU);
-        butonStiliUygula(dolulukSiralaButonu, TURUNCU);
-        tarihSiralaButonu.setFont(new Font("Arial", Font.BOLD, 12));
-        dolulukSiralaButonu.setFont(new Font("Arial", Font.BOLD, 12));
+        butonStiliUygula(tarihSiralaButonu, TURUNCU, TURUNCU_HOVER);
+        butonStiliUygula(dolulukSiralaButonu, TURUNCU, TURUNCU_HOVER);
+        tarihSiralaButonu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        dolulukSiralaButonu.setFont(new Font("Segoe UI", Font.BOLD, 12));
         siralaPanel.add(tarihSiralaButonu);
         siralaPanel.add(dolulukSiralaButonu);
 
-        durumLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        durumLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         durumLabel.setForeground(SOLUK);
         durumLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -170,12 +193,12 @@ public class EtkinlikSorguPaneli extends JPanel {
         ust.add(durumLabel);
 
         JLabel listeBaslik = new JLabel("Etkinlik Listesi");
-        listeBaslik.setFont(new Font("Arial", Font.BOLD, 14));
+        listeBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
         listeBaslik.setForeground(YAZI);
 
         sonucListesi.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        sonucListesi.setFont(new Font("Arial", Font.PLAIN, 14));
-        sonucListesi.setFixedCellHeight(34);
+        sonucListesi.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        sonucListesi.setFixedCellHeight(36);
         sonucListesi.setSelectionBackground(LACIVERT);
         sonucListesi.setSelectionForeground(Color.WHITE);
         sonucListesi.setCellRenderer(new DefaultListCellRenderer() {
@@ -185,6 +208,9 @@ public class EtkinlikSorguPaneli extends JPanel {
                 JLabel etiket = (JLabel) super.getListCellRendererComponent(
                         list, value, index, isSelected, cellHasFocus);
                 etiket.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+                if (!isSelected) {
+                    etiket.setBackground((index % 2 == 0) ? Color.WHITE : new Color(247, 249, 252));
+                }
                 return etiket;
             }
         });
@@ -202,29 +228,43 @@ public class EtkinlikSorguPaneli extends JPanel {
         return panel;
     }
 
-    private void butonStiliUygula(JButton buton, Color renk) {
-        buton.setBackground(renk);
+    private void butonStiliUygula(JButton buton, Color normalRenk, Color hoverRenk) {
+        buton.setBackground(normalRenk);
         buton.setForeground(Color.WHITE);
-        buton.setFont(new Font("Arial", Font.BOLD, 14));
+        buton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         buton.setFocusPainted(false);
         buton.setBorderPainted(false);
         buton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         buton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         buton.setPreferredSize(new Dimension(100, 36));
         buton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        buton.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                buton.setBackground(hoverRenk);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                buton.setBackground(normalRenk);
+            }
+        });
     }
 
     private JPanel detayPaneli() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(KENARLIK),
+                BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        ));
 
         JLabel baslik = new JLabel("ETKİNLİK BİLGİLERİ");
-        baslik.setFont(new Font("Arial", Font.BOLD, 20));
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
         baslik.setForeground(LACIVERT);
         baslik.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
 
-        mesajLabel.setFont(new Font("Arial", Font.BOLD, 16));
+        mesajLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
 
         detayIcerik.setOpaque(false);
         detayIcerik.add(mesajLabel, "mesaj");
@@ -245,7 +285,7 @@ public class EtkinlikSorguPaneli extends JPanel {
         ustAlan.setOpaque(false);
         ustAlan.setLayout(new BoxLayout(ustAlan, BoxLayout.Y_AXIS));
 
-        adLabel.setFont(new Font("Arial", Font.BOLD, 22));
+        adLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
         adLabel.setForeground(LACIVERT);
         adLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -265,18 +305,19 @@ public class EtkinlikSorguPaneli extends JPanel {
         alanEkle(ustAlan, "Kontenjan ve Doluluk", kontenjanDeger);
 
         JLabel aciklamaBaslik = new JLabel("Açıklama");
-        aciklamaBaslik.setFont(new Font("Arial", Font.BOLD, 13));
+        aciklamaBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
         aciklamaBaslik.setForeground(SOLUK);
 
-        aciklamaDeger.setFont(new Font("Arial", Font.PLAIN, 15));
+        aciklamaDeger.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         aciklamaDeger.setForeground(YAZI);
+        aciklamaDeger.setBackground(new Color(248, 250, 252));
         aciklamaDeger.setEditable(false);
         aciklamaDeger.setLineWrap(true);
         aciklamaDeger.setWrapStyleWord(true);
-        aciklamaDeger.setBorder(null);
+        aciklamaDeger.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         JScrollPane aciklamaScroll = new JScrollPane(aciklamaDeger);
-        aciklamaScroll.setBorder(null);
+        aciklamaScroll.setBorder(BorderFactory.createLineBorder(KENARLIK));
 
         JPanel aciklamaPanel = new JPanel(new BorderLayout(0, 6));
         aciklamaPanel.setOpaque(false);
@@ -290,11 +331,11 @@ public class EtkinlikSorguPaneli extends JPanel {
 
     private void alanEkle(JPanel hedef, String baslik, JLabel deger) {
         JLabel b = new JLabel(baslik);
-        b.setFont(new Font("Arial", Font.BOLD, 13));
+        b.setFont(new Font("Segoe UI", Font.BOLD, 13));
         b.setForeground(SOLUK);
         b.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        deger.setFont(new Font("Arial", Font.PLAIN, 16));
+        deger.setFont(new Font("Segoe UI", Font.PLAIN, 16));
         deger.setForeground(YAZI);
         deger.setAlignmentX(Component.LEFT_ALIGNMENT);
 
