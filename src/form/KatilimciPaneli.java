@@ -16,8 +16,20 @@ import javax.swing.text.DocumentFilter;
 import javax.swing.text.JTextComponent;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.regex.Pattern;
 
 public class KatilimciPaneli extends JPanel {
+
+    private enum AlanTipi {
+        RAKAM,
+        HARF,
+        BOLUM,
+        EPOSTA
+    }
+
+    private static final Pattern EPOSTA_DESENI = Pattern.compile(
+            "^(?!.*\\.\\.)[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*\\.[a-zA-Z]{2,}$"
+    );
 
     private final KatilimciDosyaIslemleri dosyaIslemleri = new KatilimciDosyaIslemleri();
     private final BasvuruManager basvuruManager;
@@ -100,10 +112,10 @@ public class KatilimciPaneli extends JPanel {
         formIcerik.add(baslik);
         formIcerik.add(Box.createVerticalStrut(16));
 
-        alanEkle(formIcerik, "Katılımcı / Öğrenci No", noField, true);
-        alanEkle(formIcerik, "Ad Soyad", adSoyadField, false);
-        alanEkle(formIcerik, "Bölüm", bolumField, false);
-        alanEkle(formIcerik, "E-posta", epostaField, false);
+        alanEkle(formIcerik, "Katılımcı / Öğrenci No", noField, AlanTipi.RAKAM);
+        alanEkle(formIcerik, "Ad Soyad", adSoyadField, AlanTipi.HARF);
+        alanEkle(formIcerik, "Bölüm", bolumField, AlanTipi.BOLUM);
+        alanEkle(formIcerik, "E-posta", epostaField, AlanTipi.EPOSTA);
 
         JPanel butonAlani = new JPanel(new GridLayout(2, 2, 8, 8));
         butonAlani.setOpaque(false);
@@ -122,12 +134,12 @@ public class KatilimciPaneli extends JPanel {
         return kart;
     }
 
-    private void alanEkle(JPanel hedef, String etiketMetni, JTextField alan, boolean sadeceRakam) {
+    private void alanEkle(JPanel hedef, String etiketMetni, JTextField alan, AlanTipi tip) {
         Tema.alanStili(alan);
         alan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         alan.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        noktaliVirgulEngelle(alan, sadeceRakam);
+        filtreUygula(alan, tip);
 
         hedef.add(Tema.formEtiketi(etiketMetni));
         hedef.add(Box.createVerticalStrut(4));
@@ -149,6 +161,7 @@ public class KatilimciPaneli extends JPanel {
 
         Tema.alanStili(aramaField);
         aramaField.setPreferredSize(new Dimension(220, 34));
+        filtreUygula(aramaField, AlanTipi.RAKAM);
 
         araButonu.setPreferredSize(new Dimension(170, 34));
         tumunuGosterButonu.setPreferredSize(new Dimension(140, 34));
@@ -189,12 +202,24 @@ public class KatilimciPaneli extends JPanel {
         return kart;
     }
 
-    private void noktaliVirgulEngelle(JTextComponent alan, boolean sadeceRakam) {
+    private void filtreUygula(JTextComponent alan, AlanTipi tip) {
         ((AbstractDocument) alan.getDocument()).setDocumentFilter(new DocumentFilter() {
             private String temizle(String metin) {
-                if (metin == null) return "";
-                if (sadeceRakam) return metin.replaceAll("[^0-9]", "");
-                return metin.replace(";", "");
+                if (metin == null) {
+                    return "";
+                }
+                switch (tip) {
+                    case RAKAM:
+                        return metin.replaceAll("[^0-9]", "");
+                    case HARF:
+                        return metin.replaceAll("[^\\p{L} ]", "");
+                    case BOLUM:
+                        return metin.replaceAll("[^\\p{L} .,-]", "");
+                    case EPOSTA:
+                        return metin.replaceAll("[^a-zA-Z0-9._%+\\-@]", "");
+                    default:
+                        return metin.replace(";", "");
+                }
             }
 
             @Override
@@ -209,6 +234,38 @@ public class KatilimciPaneli extends JPanel {
                 fb.replace(offset, length, temizle(text), attrs);
             }
         });
+    }
+
+    private boolean alanlariDogrula(String no, String adSoyad, String bolum, String eposta) {
+        if (no.isEmpty() || adSoyad.isEmpty() || bolum.isEmpty() || eposta.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Lütfen tüm alanları doldurun!");
+            return false;
+        }
+
+        if (no.matches("0+")) {
+            JOptionPane.showMessageDialog(this, "Katılımcı numarası sıfır olamaz!");
+            return false;
+        }
+
+        if (adSoyad.replace(" ", "").length() < 2) {
+            JOptionPane.showMessageDialog(this, "Lütfen geçerli bir Ad Soyad girin!");
+            return false;
+        }
+
+        if (!bolum.matches(".*\\p{L}.*")) {
+            JOptionPane.showMessageDialog(this, "Bölüm adı geçerli harfler içermelidir!");
+            return false;
+        }
+
+        if (!EPOSTA_DESENI.matcher(eposta).matches()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Lütfen geçerli bir e-posta adresi girin! (Örn: ad@ornek.com)"
+            );
+            return false;
+        }
+
+        return true;
     }
 
     public void katilimcilariYukle() {
@@ -254,8 +311,7 @@ public class KatilimciPaneli extends JPanel {
         String bolum = bolumField.getText().trim();
         String eposta = epostaField.getText().trim();
 
-        if (no.isEmpty() || adSoyad.isEmpty() || bolum.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Lütfen Katılımcı No, Ad Soyad ve Bölüm alanlarını doldurun!");
+        if (!alanlariDogrula(no, adSoyad, bolum, eposta)) {
             return;
         }
 
@@ -285,8 +341,7 @@ public class KatilimciPaneli extends JPanel {
         String bolum = bolumField.getText().trim();
         String eposta = epostaField.getText().trim();
 
-        if (no.isEmpty() || adSoyad.isEmpty() || bolum.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Lütfen zorunlu alanları doldurunuz!");
+        if (!alanlariDogrula(no, adSoyad, bolum, eposta)) {
             return;
         }
 

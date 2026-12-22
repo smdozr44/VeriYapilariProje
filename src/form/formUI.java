@@ -34,17 +34,14 @@ public class formUI {
     JPanel icerikAlani = new JPanel(icerikKartlari);
     JPanel yonetimPaneli = new JPanel();
 
-    // Sol menü butonları
     private final ArrayList<SidebarButon> menuButonlari = new ArrayList<>();
     private String aktifKart = KART_ETKINLIK;
 
-    // KPI etiketleri
     private final JLabel kpiEtkinlikLbl = new JLabel("0");
     private final JLabel kpiKatilimciLbl = new JLabel("0");
     private final JLabel kpiAsilLbl = new JLabel("0");
     private final JLabel kpiYedekLbl = new JLabel("0");
 
-    // Form bileşenleri
     JTextField etkinlikIsimField = new JTextField();
     JTextField tarihField = new JTextField();
     JTextField konumField = new JTextField();
@@ -116,7 +113,6 @@ public class formUI {
         sidebar.setBackground(Tema.SIDEBAR_BG);
         sidebar.setPreferredSize(new Dimension(245, 0));
 
-        // Üst Marka Alanı
         JPanel markaPanel = new JPanel();
         markaPanel.setOpaque(false);
         markaPanel.setLayout(new BoxLayout(markaPanel, BoxLayout.Y_AXIS));
@@ -134,7 +130,6 @@ public class formUI {
         markaPanel.add(Box.createVerticalStrut(4));
         markaPanel.add(baslik);
 
-        // Menü Butonları
         JPanel menuPanel = new JPanel();
         menuPanel.setOpaque(false);
         menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
@@ -152,7 +147,6 @@ public class formUI {
         menuButonuEkle(menuPanel, "Katılımcı Yönetimi", KART_KATILIMCI);
         menuButonuEkle(menuPanel, "Başvuru & Yedek", KART_BASVURU);
 
-        // Alt Bilgi
         JPanel altPanel = new JPanel(new BorderLayout());
         altPanel.setOpaque(false);
         altPanel.setBorder(new EmptyBorder(16, 22, 20, 22));
@@ -224,7 +218,6 @@ public class formUI {
         yonetimPaneli.setBackground(Tema.ARKA_PLAN);
         yonetimPaneli.setBorder(new EmptyBorder(22, 24, 24, 24));
 
-        // Üst: Başlık + 4 KPI Özet Kartı
         JPanel ustAlan = new JPanel(new BorderLayout(0, 6));
         ustAlan.setOpaque(false);
         ustAlan.add(
@@ -243,7 +236,6 @@ public class formUI {
         kpiGrid.add(Tema.ozetKarti("YEDEK BEKLEYEN", kpiYedekLbl, Tema.TURUNCU));
         ustAlan.add(kpiGrid, BorderLayout.CENTER);
 
-        // Gövde: Sol Form Kartı + Sağ Tablo Kartı
         JPanel govde = new JPanel(new BorderLayout(18, 0));
         govde.setOpaque(false);
         govde.add(formKartiOlustur(), BorderLayout.WEST);
@@ -283,7 +275,6 @@ public class formUI {
         konumField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         kontenjanField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
 
-        // Tarih satırı (TextField + Takvim Butonu)
         JPanel tarihSatir = new JPanel(new BorderLayout(8, 0));
         tarihSatir.setOpaque(false);
         tarihSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
@@ -292,7 +283,6 @@ public class formUI {
         tarihSatir.add(tarihField, BorderLayout.CENTER);
         tarihSatir.add(takvimButonu, BorderLayout.EAST);
 
-        // Açıklama alanı
         aciklamaArea.setFont(Tema.FONT_NORMAL);
         aciklamaArea.setForeground(Tema.YAZI_KOYU);
         aciklamaArea.setLineWrap(true);
@@ -341,7 +331,6 @@ public class formUI {
         formIcerik.add(Box.createVerticalStrut(4));
         formIcerik.add(aciklamaScroll);
 
-        // Alt Buton Grubu
         JPanel butonAlani = new JPanel(new GridLayout(2, 2, 8, 8));
         butonAlani.setOpaque(false);
         butonAlani.setBorder(new EmptyBorder(14, 0, 0, 0));
@@ -398,7 +387,6 @@ public class formUI {
         Tema.tabloStiliUygula(etkinlikTablosu);
         Tema.sutunGizle(etkinlikTablosu, 0);
 
-        // Sütun oranları
         etkinlikTablosu.getColumnModel().getColumn(1).setPreferredWidth(200);
         etkinlikTablosu.getColumnModel().getColumn(2).setPreferredWidth(95);
         etkinlikTablosu.getColumnModel().getColumn(3).setPreferredWidth(115);
@@ -478,7 +466,6 @@ public class formUI {
             }
 
             for (int gun = 1; gun <= ayGunSayisi; gun++) {
-                int secilecekGun = gun;
                 LocalDate tarih = gorunenAy[0].atDay(gun);
                 boolean seciliMi = tarih.equals(secilenTarih);
                 boolean bugunMu = tarih.equals(bugun);
@@ -564,6 +551,16 @@ public class formUI {
 
         if (etkinlikIsim.isEmpty() || konum.isEmpty() || kontenjanMetin.isEmpty()) {
             JOptionPane.showMessageDialog(form, "Lütfen zorunlu alanları doldurun!");
+            return;
+        }
+
+        if (!etkinlikIsim.matches(".*[\\p{L}\\p{N}].*")) {
+            JOptionPane.showMessageDialog(form, "Lütfen geçerli bir etkinlik adı girin!");
+            return;
+        }
+
+        if (!konum.matches(".*[\\p{L}\\p{N}].*")) {
+            JOptionPane.showMessageDialog(form, "Lütfen geçerli bir konum girin!");
             return;
         }
 
@@ -662,6 +659,16 @@ public class formUI {
             return;
         }
 
+        if (!etkinlikIsim.matches(".*[\\p{L}\\p{N}].*")) {
+            JOptionPane.showMessageDialog(form, "Lütfen geçerli bir etkinlik adı girin!");
+            return;
+        }
+
+        if (!konum.matches(".*[\\p{L}\\p{N}].*")) {
+            JOptionPane.showMessageDialog(form, "Lütfen geçerli bir konum girin!");
+            return;
+        }
+
         int kontenjanSayi;
         try {
             kontenjanSayi = Integer.parseInt(kontenjan);
@@ -749,7 +756,6 @@ public class formUI {
         dosyaIslemleri.EtkinlikleriKaydet(etkinlikler);
     }
 
-    // Sidebar Navigasyon Butonu
     private static class SidebarButon extends JButton {
         final String kartAdi;
         private boolean aktif = false;
