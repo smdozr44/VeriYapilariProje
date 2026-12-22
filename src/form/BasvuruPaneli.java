@@ -8,27 +8,14 @@ import veriTabani.KatilimciDosyaIslemleri;
 import veriYapilari.Dugum;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 public class BasvuruPaneli extends JPanel {
-
-    private static final Color LACIVERT = new Color(23, 43, 77);
-    private static final Color LACIVERT_HOVER = new Color(34, 62, 110);
-    private static final Color ARKA_PLAN = new Color(238, 242, 247);
-    private static final Color KENARLIK = new Color(212, 218, 228);
-    private static final Color YAZI = new Color(55, 62, 75);
-    private static final Color ZEBRA = new Color(247, 249, 252);
-    private static final Color TURUNCU = new Color(230, 155, 45);
-    private static final Color KIRMIZI = new Color(190, 55, 55);
-    private static final Color KIRMIZI_HOVER = new Color(165, 42, 42);
-    private static final Color YESIL_YAZI = new Color(28, 135, 78);
-    private static final Color YEDEK_YAZI = new Color(205, 120, 15);
 
     private final BasvuruManager basvuruManager;
     private final KatilimciDosyaIslemleri katilimciDosya = new KatilimciDosyaIslemleri();
@@ -40,8 +27,10 @@ public class BasvuruPaneli extends JPanel {
     private final JComboBox<Etkinlik> etkinlikCombo = new JComboBox<>();
     private final JComboBox<Katilimci> katilimciCombo = new JComboBox<>();
     private final JLabel kontenjanBilgiLabel = new JLabel(" ");
-    private final JButton basvurButonu = new JButton("Başvuru Yap");
-    private final JButton iptalButonu = new JButton("Seçili Başvuruyu İptal Et");
+    private final Tema.DolulukBar dolulukBar = new Tema.DolulukBar();
+
+    private final JButton basvurButonu = Tema.modernButon("Başvuru Yap", Tema.MAVI);
+    private final JButton iptalButonu = Tema.modernButon("Seçili Başvuruyu İptal Et", Tema.KIRMIZI);
 
     private final JComboBox<String> filtreEtkinlikCombo = new JComboBox<>();
     private final JComboBox<String> filtreDurumCombo = new JComboBox<>(
@@ -63,13 +52,20 @@ public class BasvuruPaneli extends JPanel {
     }
 
     private void arayuzuOlustur() {
-        setLayout(new BorderLayout());
-        setBackground(ARKA_PLAN);
-        add(baslikPaneli(), BorderLayout.NORTH);
+        setLayout(new BorderLayout(0, 14));
+        setBackground(Tema.ARKA_PLAN);
+        setBorder(new EmptyBorder(22, 24, 24, 24));
 
-        JPanel govde = new JPanel(new BorderLayout(20, 0));
-        govde.setBackground(ARKA_PLAN);
-        govde.setBorder(BorderFactory.createEmptyBorder(16, 20, 20, 20));
+        add(
+                Tema.sayfaBasligi(
+                        "Başvuru & Yedek Liste",
+                        "Etkinliklere başvuru alın, asil iptalinde yedek kuyruğundan otomatik geçişi takip edin"
+                ),
+                BorderLayout.NORTH
+        );
+
+        JPanel govde = new JPanel(new BorderLayout(18, 0));
+        govde.setOpaque(false);
         govde.add(solPanel(), BorderLayout.WEST);
         govde.add(sagPanel(), BorderLayout.CENTER);
         add(govde, BorderLayout.CENTER);
@@ -97,153 +93,104 @@ public class BasvuruPaneli extends JPanel {
         iptalButonu.addActionListener(e -> basvuruIptalEt());
     }
 
-    private JPanel baslikPaneli() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(LACIVERT);
-        panel.setPreferredSize(new Dimension(0, 80));
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 3, 0, TURUNCU),
-                BorderFactory.createEmptyBorder(12, 30, 10, 30)
-        ));
-
-        JPanel yaziPanel = new JPanel();
-        yaziPanel.setOpaque(false);
-        yaziPanel.setLayout(new BoxLayout(yaziPanel, BoxLayout.Y_AXIS));
-
-        JLabel baslik = new JLabel("KAMPÜS ETKİNLİK YÖNETİM SİSTEMİ");
-        baslik.setFont(new Font("Segoe UI", Font.BOLD, 23));
-        baslik.setForeground(Color.WHITE);
-
-        JLabel altBaslik = new JLabel("Başvuru İşlemleri ve Yedek Kuyruk Takibi");
-        altBaslik.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        altBaslik.setForeground(new Color(195, 210, 230));
-
-        yaziPanel.add(baslik);
-        yaziPanel.add(altBaslik);
-        panel.add(yaziPanel, BorderLayout.CENTER);
-        return panel;
-    }
-
     private JPanel solPanel() {
-        JPanel panel = new JPanel();
-        panel.setBackground(Color.WHITE);
-        panel.setPreferredSize(new Dimension(350, 0));
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(KENARLIK),
-                BorderFactory.createEmptyBorder(20, 20, 20, 20)
-        ));
+        Tema.KartPanel kart = new Tema.KartPanel();
+        kart.setPreferredSize(new Dimension(360, 0));
+        kart.setLayout(new BorderLayout());
+        kart.setBorder(new EmptyBorder(18, 20, 18, 20));
+
+        JPanel ust = new JPanel();
+        ust.setOpaque(false);
+        ust.setLayout(new BoxLayout(ust, BoxLayout.Y_AXIS));
 
         JLabel baslik = new JLabel("BAŞVURU İŞLEMLERİ");
-        baslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        baslik.setForeground(LACIVERT);
+        baslik.setFont(Tema.FONT_KART_BASLIK);
+        baslik.setForeground(Tema.YAZI_KOYU);
         baslik.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel etkinlikEtiket = etiketOlustur("Etkinlik Seç");
-        etkinlikCombo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        etkinlikCombo.setBackground(Color.WHITE);
+        Tema.comboStili(etkinlikCombo);
         etkinlikCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         etkinlikCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel katilimciEtiket = etiketOlustur("Katılımcı Seç");
-        katilimciCombo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        katilimciCombo.setBackground(Color.WHITE);
+        Tema.comboStili(katilimciCombo);
         katilimciCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         katilimciCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel bilgiKutusu = new JPanel(new BorderLayout());
-        bilgiKutusu.setBackground(new Color(245, 248, 252));
-        bilgiKutusu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(KENARLIK),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)
+        // Kontenjan Bilgi Kutusu
+        JPanel durumKutusu = new JPanel();
+        durumKutusu.setBackground(Tema.TABLO_ZEBRA);
+        durumKutusu.setLayout(new BoxLayout(durumKutusu, BoxLayout.Y_AXIS));
+        durumKutusu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Tema.KENARLIK),
+                new EmptyBorder(12, 14, 12, 14)
         ));
-        bilgiKutusu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-        bilgiKutusu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        durumKutusu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
+        durumKutusu.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        kontenjanBilgiLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        kontenjanBilgiLabel.setForeground(LACIVERT);
-        bilgiKutusu.add(kontenjanBilgiLabel, BorderLayout.CENTER);
+        kontenjanBilgiLabel.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 13));
+        kontenjanBilgiLabel.setForeground(Tema.YAZI_KOYU);
+        kontenjanBilgiLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        dolulukBar.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        butonStili(basvurButonu, LACIVERT, LACIVERT_HOVER);
-        butonStili(iptalButonu, KIRMIZI, KIRMIZI_HOVER);
+        durumKutusu.add(kontenjanBilgiLabel);
+        durumKutusu.add(Box.createVerticalStrut(10));
+        durumKutusu.add(dolulukBar);
 
-        panel.add(baslik);
-        panel.add(Box.createVerticalStrut(18));
-        panel.add(etkinlikEtiket);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(etkinlikCombo);
-        panel.add(Box.createVerticalStrut(14));
-        panel.add(katilimciEtiket);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(katilimciCombo);
-        panel.add(Box.createVerticalStrut(16));
-        panel.add(bilgiKutusu);
-        panel.add(Box.createVerticalStrut(18));
-        panel.add(basvurButonu);
-        panel.add(Box.createVerticalStrut(12));
-        panel.add(iptalButonu);
+        basvurButonu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        basvurButonu.setPreferredSize(new Dimension(100, 40));
+        basvurButonu.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        return panel;
-    }
+        iptalButonu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        iptalButonu.setPreferredSize(new Dimension(100, 40));
+        iptalButonu.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-    private JLabel etiketOlustur(String metin) {
-        JLabel etiket = new JLabel(metin);
-        etiket.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        etiket.setForeground(YAZI);
-        etiket.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return etiket;
-    }
+        ust.add(baslik);
+        ust.add(Box.createVerticalStrut(16));
+        ust.add(Tema.formEtiketi("Etkinlik Seç"));
+        ust.add(Box.createVerticalStrut(5));
+        ust.add(etkinlikCombo);
+        ust.add(Box.createVerticalStrut(14));
+        ust.add(Tema.formEtiketi("Katılımcı Seç"));
+        ust.add(Box.createVerticalStrut(5));
+        ust.add(katilimciCombo);
+        ust.add(Box.createVerticalStrut(16));
+        ust.add(durumKutusu);
+        ust.add(Box.createVerticalStrut(18));
+        ust.add(basvurButonu);
+        ust.add(Box.createVerticalStrut(10));
+        ust.add(iptalButonu);
 
-    private void butonStili(JButton buton, Color normalRenk, Color hoverRenk) {
-        buton.setBackground(normalRenk);
-        buton.setForeground(Color.WHITE);
-        buton.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        buton.setFocusPainted(false);
-        buton.setBorderPainted(false);
-        buton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        buton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        buton.setPreferredSize(new Dimension(100, 40));
-        buton.setAlignmentX(Component.LEFT_ALIGNMENT);
-        buton.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                buton.setBackground(hoverRenk);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                buton.setBackground(normalRenk);
-            }
-        });
+        kart.add(ust, BorderLayout.NORTH);
+        return kart;
     }
 
     private JPanel sagPanel() {
-        JPanel panel = new JPanel(new BorderLayout(0, 12));
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(KENARLIK),
-                BorderFactory.createEmptyBorder(15, 15, 15, 15)
-        ));
+        JPanel sag = new JPanel(new BorderLayout(0, 16));
+        sag.setOpaque(false);
 
-        JPanel filtrePaneli = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        filtrePaneli.setBackground(Color.WHITE);
+        // Üst Kart: Başvurular Tablosu
+        Tema.KartPanel ustKart = new Tema.KartPanel();
+        ustKart.setLayout(new BorderLayout(0, 12));
+        ustKart.setBorder(new EmptyBorder(16, 20, 18, 20));
+
+        JPanel filtrePaneli = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        filtrePaneli.setOpaque(false);
 
         JLabel eFiltreLabel = new JLabel("Etkinlik:");
-        eFiltreLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        eFiltreLabel.setForeground(YAZI);
-        filtreEtkinlikCombo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        filtreEtkinlikCombo.setBackground(Color.WHITE);
-        filtreEtkinlikCombo.setPreferredSize(new Dimension(240, 32));
+        eFiltreLabel.setFont(Tema.FONT_ETIKET);
+        eFiltreLabel.setForeground(Tema.YAZI_NORMAL);
+        Tema.comboStili(filtreEtkinlikCombo);
+        filtreEtkinlikCombo.setPreferredSize(new Dimension(250, 34));
 
         JLabel dFiltreLabel = new JLabel("Durum:");
-        dFiltreLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        dFiltreLabel.setForeground(YAZI);
-        filtreDurumCombo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        filtreDurumCombo.setBackground(Color.WHITE);
-        filtreDurumCombo.setPreferredSize(new Dimension(130, 32));
+        dFiltreLabel.setFont(Tema.FONT_ETIKET);
+        dFiltreLabel.setForeground(Tema.YAZI_NORMAL);
+        Tema.comboStili(filtreDurumCombo);
+        filtreDurumCombo.setPreferredSize(new Dimension(130, 34));
 
         filtrePaneli.add(eFiltreLabel);
         filtrePaneli.add(filtreEtkinlikCombo);
+        filtrePaneli.add(Box.createHorizontalStrut(8));
         filtrePaneli.add(dFiltreLabel);
         filtrePaneli.add(filtreDurumCombo);
 
@@ -258,17 +205,34 @@ public class BasvuruPaneli extends JPanel {
         };
 
         basvuruTablosu = new JTable(basvuruTabloModel);
-        tabloStiliUygula(basvuruTablosu, true);
-        sutunGizle(basvuruTablosu, 0);
-        sutunGizle(basvuruTablosu, 1);
+        Tema.tabloStiliUygula(basvuruTablosu);
+        Tema.sutunGizle(basvuruTablosu, 0);
+        Tema.sutunGizle(basvuruTablosu, 1);
 
-        JPanel altPanel = new JPanel(new BorderLayout(0, 6));
-        altPanel.setBackground(Color.WHITE);
-        altPanel.setPreferredSize(new Dimension(0, 190));
+        basvuruTablosu.getColumnModel().getColumn(2).setPreferredWidth(210);
+        basvuruTablosu.getColumnModel().getColumn(3).setPreferredWidth(110);
+        basvuruTablosu.getColumnModel().getColumn(4).setPreferredWidth(160);
+        basvuruTablosu.getColumnModel().getColumn(5).setPreferredWidth(150);
+        basvuruTablosu.getColumnModel().getColumn(6).setPreferredWidth(90);
 
-        JLabel yedekBaslik = new JLabel("Seçili Etkinliğin Yedek Listesi (Başvuru Tarihine Göre Kuyruk Sırası)");
-        yedekBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        yedekBaslik.setForeground(LACIVERT);
+        // Renkli Durum Rozeti
+        basvuruTablosu.getColumnModel().getColumn(6).setCellRenderer(new DurumHucreRenderer());
+
+        JScrollPane basvuruScroll = new JScrollPane(basvuruTablosu);
+        Tema.scrollStili(basvuruScroll);
+
+        ustKart.add(filtrePaneli, BorderLayout.NORTH);
+        ustKart.add(basvuruScroll, BorderLayout.CENTER);
+
+        // Alt Kart: Seçili Etkinliğin Yedek Kuyruğu
+        Tema.KartPanel altKart = new Tema.KartPanel();
+        altKart.setLayout(new BorderLayout(0, 10));
+        altKart.setPreferredSize(new Dimension(0, 215));
+        altKart.setBorder(new EmptyBorder(14, 20, 16, 20));
+
+        JLabel yedekBaslik = new JLabel("SEÇİLİ ETKİNLİĞİN YEDEK KUYRUĞU (FIFO Sırası)");
+        yedekBaslik.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 14));
+        yedekBaslik.setForeground(Tema.YAZI_KOYU);
 
         String[] yedekSutunlar = {"Sıra", "Katılımcı No", "Ad Soyad", "Başvuru Tarihi"};
         yedekTabloModel = new DefaultTableModel(yedekSutunlar, 0) {
@@ -279,74 +243,21 @@ public class BasvuruPaneli extends JPanel {
         };
 
         yedekTablosu = new JTable(yedekTabloModel);
-        tabloStiliUygula(yedekTablosu, false);
-
-        JScrollPane basvuruScroll = new JScrollPane(basvuruTablosu);
-        basvuruScroll.setBorder(BorderFactory.createLineBorder(KENARLIK));
-        basvuruScroll.getViewport().setBackground(Color.WHITE);
+        Tema.tabloStiliUygula(yedekTablosu);
+        yedekTablosu.getColumnModel().getColumn(0).setPreferredWidth(60);
+        yedekTablosu.getColumnModel().getColumn(1).setPreferredWidth(130);
+        yedekTablosu.getColumnModel().getColumn(2).setPreferredWidth(220);
+        yedekTablosu.getColumnModel().getColumn(3).setPreferredWidth(180);
 
         JScrollPane yedekScroll = new JScrollPane(yedekTablosu);
-        yedekScroll.setBorder(BorderFactory.createLineBorder(KENARLIK));
-        yedekScroll.getViewport().setBackground(Color.WHITE);
+        Tema.scrollStili(yedekScroll);
 
-        altPanel.add(yedekBaslik, BorderLayout.NORTH);
-        altPanel.add(yedekScroll, BorderLayout.CENTER);
+        altKart.add(yedekBaslik, BorderLayout.NORTH);
+        altKart.add(yedekScroll, BorderLayout.CENTER);
 
-        panel.add(filtrePaneli, BorderLayout.NORTH);
-        panel.add(basvuruScroll, BorderLayout.CENTER);
-        panel.add(altPanel, BorderLayout.SOUTH);
-        return panel;
-    }
-
-    private void tabloStiliUygula(JTable tablo, boolean durumRenklendir) {
-        tablo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        tablo.setRowHeight(34);
-        tablo.setShowVerticalLines(false);
-        tablo.setGridColor(new Color(230, 235, 242));
-        tablo.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 14));
-        tablo.getTableHeader().setBackground(LACIVERT);
-        tablo.getTableHeader().setForeground(Color.WHITE);
-        tablo.getTableHeader().setPreferredSize(new Dimension(0, 36));
-        tablo.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-        tablo.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                                                           boolean isSelected, boolean hasFocus, int row, int column) {
-                JLabel c = (JLabel) super.getTableCellRendererComponent(
-                        table, value, isSelected, hasFocus, row, column);
-                c.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-
-                if (isSelected) {
-                    c.setBackground(LACIVERT);
-                    c.setForeground(Color.WHITE);
-                    c.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-                } else {
-                    c.setBackground((row % 2 == 0) ? Color.WHITE : ZEBRA);
-                    c.setForeground(new Color(45, 50, 60));
-                    c.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
-                    if (durumRenklendir && column == 6 && value != null) {
-                        String durum = value.toString();
-                        c.setFont(new Font("Segoe UI", Font.BOLD, 13));
-                        if (durum.equals("ASIL")) {
-                            c.setForeground(YESIL_YAZI);
-                        } else if (durum.equals("YEDEK")) {
-                            c.setForeground(YEDEK_YAZI);
-                        } else if (durum.equals("IPTAL")) {
-                            c.setForeground(KIRMIZI);
-                        }
-                    }
-                }
-                return c;
-            }
-        });
-    }
-
-    private void sutunGizle(JTable tablo, int sutunIndex) {
-        tablo.getColumnModel().getColumn(sutunIndex).setMinWidth(0);
-        tablo.getColumnModel().getColumn(sutunIndex).setMaxWidth(0);
-        tablo.getColumnModel().getColumn(sutunIndex).setWidth(0);
+        sag.add(ustKart, BorderLayout.CENTER);
+        sag.add(altKart, BorderLayout.SOUTH);
+        return sag;
     }
 
     public void verileriYenile() {
@@ -402,14 +313,16 @@ public class BasvuruPaneli extends JPanel {
         Etkinlik secili = (Etkinlik) etkinlikCombo.getSelectedItem();
         if (secili == null) {
             kontenjanBilgiLabel.setText("Kayıtlı etkinlik yok.");
+            dolulukBar.setYuzde(0);
             return;
         }
 
         kontenjanBilgiLabel.setText(
                 "Kontenjan: " + secili.getKontenjan()
-                        + "   |   Asil: " + secili.getAsilKayitSayisi()
-                        + "   |   Yedek: " + secili.getYedekListesi().getBoyut()
+                        + "   •   Asil: " + secili.getAsilKayitSayisi()
+                        + "   •   Yedek: " + secili.getYedekListesi().getBoyut()
         );
+        dolulukBar.setYuzde((int) Math.round(secili.getDolulukOrani() * 100));
     }
 
     private void basvuruTablosunuDoldur() {
@@ -552,5 +465,44 @@ public class BasvuruPaneli extends JPanel {
             }
         }
         return null;
+    }
+
+    // ASİL / YEDEK / İPTAL Renkli Hücre Renderer'ı
+    private static class DurumHucreRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                                                       boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(
+                    table, value, isSelected, hasFocus, row, column);
+
+            String durum = (value == null) ? "" : value.toString();
+            lbl.setHorizontalAlignment(SwingConstants.CENTER);
+            lbl.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 12));
+            lbl.setOpaque(true);
+
+            if (isSelected) {
+                lbl.setBackground(Tema.TABLO_SECIM_BG);
+                lbl.setForeground(Tema.TABLO_SECIM_FG);
+            } else {
+                switch (durum) {
+                    case "ASIL":
+                        lbl.setBackground(new Color(220, 252, 231));
+                        lbl.setForeground(new Color(22, 101, 52));
+                        break;
+                    case "YEDEK":
+                        lbl.setBackground(new Color(254, 243, 199));
+                        lbl.setForeground(new Color(180, 83, 9));
+                        break;
+                    case "IPTAL":
+                        lbl.setBackground(new Color(254, 226, 226));
+                        lbl.setForeground(new Color(153, 27, 27));
+                        break;
+                    default:
+                        lbl.setBackground(Color.WHITE);
+                        lbl.setForeground(Tema.YAZI_NORMAL);
+                }
+            }
+            return lbl;
+        }
     }
 }

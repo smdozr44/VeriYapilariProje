@@ -1,8 +1,12 @@
 import form.formUI;
 
+import javax.swing.SwingUtilities;
+
 public class Main {
     public static void main(String[] args) {
-        formUI calistir = new formUI();
-        calistir.FormCalistir();
+        SwingUtilities.invokeLater(() -> {
+            formUI calistir = new formUI();
+            calistir.FormCalistir();
+        });
     }
 }
