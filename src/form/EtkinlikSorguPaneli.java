@@ -2,8 +2,10 @@ package form;
 
 import model.Etkinlik;
 import service.BasvuruManager;
+import veriYapilari.EtkinlikBST;
 import veriYapilari.EtkinlikBagliListe;
 import veriYapilari.EtkinlikDugumu;
+import veriYapilari.EtkinlikHashTablosu;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -23,6 +25,8 @@ public class EtkinlikSorguPaneli extends JPanel {
             }
     );
     private final JButton araButonu = Tema.modernButon("Etkinlik Ara", Tema.MAVI);
+    private final JTextField idField = new JTextField();
+    private final JButton idAraButonu = Tema.modernButon("ID ile Bul", Tema.LACIVERT);
     private final JButton tarihSiralaButonu = Tema.modernButon("Tarihe Göre Sırala", Tema.TURUNCU);
     private final JButton dolulukSiralaButonu = Tema.modernButon("Doluluğa Göre Sırala", Tema.LACIVERT);
 
@@ -72,9 +76,20 @@ public class EtkinlikSorguPaneli extends JPanel {
         turCombo.addActionListener(e -> etkinlikAra());
 
         tarihSiralaButonu.addActionListener(e -> {
-            gosterilenListe.tariheGoreSirala();
+            EtkinlikBST bst = new EtkinlikBST();
+            EtkinlikDugumu gecici = gosterilenListe.getBas();
+            while (gecici != null) {
+                bst.ekle(gecici.getVeri());
+                gecici = gecici.getSonraki();
+            }
+            gosterilenListe = bst.tariheGoreSiraliListe();
             listeyiDoldur();
+            durumLabel.setText(gosterilenListe.getBoyut()
+                    + " etkinlik BST ile sıralandı (yükseklik: " + bst.yukseklik() + ").");
         });
+
+        idAraButonu.addActionListener(e -> idIleEtkinlikAra());
+        idField.addActionListener(e -> idIleEtkinlikAra());
 
         dolulukSiralaButonu.addActionListener(e -> {
             gosterilenListe.dolulukOraninaGoreSirala();
@@ -123,6 +138,17 @@ public class EtkinlikSorguPaneli extends JPanel {
         siralaPanel.add(tarihSiralaButonu);
         siralaPanel.add(dolulukSiralaButonu);
 
+        Tema.alanStili(idField);
+        idAraButonu.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 12));
+        idAraButonu.setPreferredSize(new Dimension(110, 34));
+
+        JPanel idSatiri = new JPanel(new BorderLayout(8, 0));
+        idSatiri.setOpaque(false);
+        idSatiri.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        idSatiri.setAlignmentX(Component.LEFT_ALIGNMENT);
+        idSatiri.add(idField, BorderLayout.CENTER);
+        idSatiri.add(idAraButonu, BorderLayout.EAST);
+
         durumLabel.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 12));
         durumLabel.setForeground(Tema.YAZI_SOLUK);
         durumLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -140,6 +166,10 @@ public class EtkinlikSorguPaneli extends JPanel {
         ust.add(araButonu);
         ust.add(Box.createVerticalStrut(8));
         ust.add(siralaPanel);
+        ust.add(Box.createVerticalStrut(12));
+        ust.add(Tema.formEtiketi("Etkinlik ID (Hash Table)"));
+        ust.add(Box.createVerticalStrut(5));
+        ust.add(idSatiri);
         ust.add(Box.createVerticalStrut(10));
         ust.add(durumLabel);
 
@@ -323,6 +353,42 @@ public class EtkinlikSorguPaneli extends JPanel {
         gosterilenListe = tumEtkinlikler.adaVeTureGoreAra(arananAd, secilenTur);
 
         listeyiDoldur();
+    }
+
+    private void idIleEtkinlikAra() {
+        String metin = idField.getText().trim();
+        if (metin.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Lütfen bir etkinlik ID girin!");
+            return;
+        }
+
+        int arananId;
+        try {
+            arananId = Integer.parseInt(metin);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "ID sadece rakam olmalıdır!");
+            return;
+        }
+
+        EtkinlikBagliListe tumEtkinlikler = etkinlikleriListeyeYukle();
+        EtkinlikHashTablosu hashTablosu = new EtkinlikHashTablosu(16);
+        EtkinlikDugumu gecici = tumEtkinlikler.getBas();
+        while (gecici != null) {
+            hashTablosu.ekle(gecici.getVeri());
+            gecici = gecici.getSonraki();
+        }
+
+        Etkinlik bulunan = hashTablosu.idIleBul(arananId);
+        gosterilenListe = new EtkinlikBagliListe();
+        if (bulunan != null) {
+            gosterilenListe.sonaEkle(bulunan);
+            listeyiDoldur();
+            durumLabel.setText("ID " + arananId + " Hash Table ile bulundu.");
+        } else {
+            sonucModel.clear();
+            durumLabel.setText("0 etkinlik bulundu.");
+            mesajGoster("Bu ID'ye sahip etkinlik bulunamadı.", Tema.KIRMIZI);
+        }
     }
 
     private void listeyiDoldur() {

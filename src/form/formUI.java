@@ -7,6 +7,8 @@ import veriTabani.EtkinlikDosyaIslemleri;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -19,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
@@ -28,9 +31,18 @@ import javax.swing.text.JTextComponent;
 
 public class formUI {
 
+    private static final String KART_ETKINLIK = "ETKINLIK";
+    private static final String KART_SORGU = "SORGU";
+    private static final String KART_KATILIMCI = "KATILIMCI";
+    private static final String KART_BASVURU = "BASVURU";
+
     JFrame form = new JFrame();
-    JTabbedPane sekmeler = new JTabbedPane();
+    CardLayout icerikKartlari = new CardLayout();
+    JPanel icerikAlani = new JPanel(icerikKartlari);
     JPanel yonetimPaneli = new JPanel();
+
+    // Sol menü butonları (Ozan'ın eklediği menü)
+    private final ArrayList<SidebarButon> menuButonlari = new ArrayList<>();
 
     JPanel baslikPanel = new JPanel();
     JPanel formPanel = new JPanel();
@@ -103,15 +115,21 @@ public class formUI {
         TabloOlustur();
         pencereBoyutuDegisti();
 
+        sayfayaGec(KART_ETKINLIK);
         form.setVisible(true);
     }
 
     public void FormUi() {
         form.setTitle("Kampüs Etkinlik Yönetim Sistemi");
+        java.net.URL ikonUrl = formUI.class.getResource("/ikon.png");
+        if (ikonUrl != null) {
+            form.setIconImage(new ImageIcon(ikonUrl).getImage());
+        }
         form.setExtendedState(JFrame.MAXIMIZED_BOTH);
-        form.setMinimumSize(new Dimension(1100, 700));
+        form.setMinimumSize(new Dimension(1180, 740));
         form.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         form.setLocationRelativeTo(null);
+        form.setLayout(new BorderLayout());
 
         yonetimPaneli.setLayout(null);
 
@@ -119,26 +137,100 @@ public class formUI {
         katilimciPaneli = new KatilimciPaneli(basvuruManager);
         basvuruPaneli = new BasvuruPaneli(basvuruManager);
 
-        sekmeler.setFont(new Font("Arial", Font.BOLD, 14));
-        sekmeler.addTab("Etkinlik Yönetimi", yonetimPaneli);
-        sekmeler.addTab("Etkinlik Sorgula & Sırala", sorguPaneli);
-        sekmeler.addTab("Katılımcı Yönetimi", katilimciPaneli);
-        sekmeler.addTab("Başvuru & Yedek Liste", basvuruPaneli);
+        icerikAlani.setBackground(Tema.ARKA_PLAN);
+        icerikAlani.add(yonetimPaneli, KART_ETKINLIK);
+        icerikAlani.add(sorguPaneli, KART_SORGU);
+        icerikAlani.add(katilimciPaneli, KART_KATILIMCI);
+        icerikAlani.add(basvuruPaneli, KART_BASVURU);
 
-        sekmeler.addChangeListener(e -> {
-            int secili = sekmeler.getSelectedIndex();
-            if (secili == 0) {
+        form.add(sidebarOlustur(), BorderLayout.WEST);
+        form.add(icerikAlani, BorderLayout.CENTER);
+    }
+
+    private JPanel sidebarOlustur() {
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setBackground(Tema.SIDEBAR_BG);
+        sidebar.setPreferredSize(new Dimension(245, 0));
+
+        // Üst Marka Alanı
+        JPanel markaPanel = new JPanel();
+        markaPanel.setOpaque(false);
+        markaPanel.setLayout(new BoxLayout(markaPanel, BoxLayout.Y_AXIS));
+        markaPanel.setBorder(new EmptyBorder(26, 22, 22, 22));
+
+        JLabel projeKodu = new JLabel("VY-003");
+        projeKodu.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 11));
+        projeKodu.setForeground(new Color(96, 165, 250));
+
+        JLabel baslik = new JLabel("<html>Kampüs Etkinlik<br>Yönetim Sistemi</html>");
+        baslik.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 18));
+        baslik.setForeground(Color.WHITE);
+
+        markaPanel.add(projeKodu);
+        markaPanel.add(Box.createVerticalStrut(4));
+        markaPanel.add(baslik);
+
+        // Menü Butonları
+        JPanel menuPanel = new JPanel();
+        menuPanel.setOpaque(false);
+        menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
+        menuPanel.setBorder(new EmptyBorder(8, 12, 12, 12));
+
+        JLabel menuBaslik = new JLabel("MENÜ");
+        menuBaslik.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 11));
+        menuBaslik.setForeground(new Color(100, 116, 139));
+        menuBaslik.setBorder(new EmptyBorder(0, 10, 8, 0));
+        menuBaslik.setAlignmentX(Component.LEFT_ALIGNMENT);
+        menuPanel.add(menuBaslik);
+
+        menuButonuEkle(menuPanel, "Etkinlik Yönetimi", KART_ETKINLIK);
+        menuButonuEkle(menuPanel, "Sorgula & Sırala", KART_SORGU);
+        menuButonuEkle(menuPanel, "Katılımcı Yönetimi", KART_KATILIMCI);
+        menuButonuEkle(menuPanel, "Başvuru & Yedek", KART_BASVURU);
+
+        // Alt Bilgi
+        JPanel altPanel = new JPanel(new BorderLayout());
+        altPanel.setOpaque(false);
+        altPanel.setBorder(new EmptyBorder(16, 22, 20, 22));
+        JLabel altYazi = new JLabel("Veri Yapıları Projesi");
+        altYazi.setFont(new Font(Tema.FONT_ADI, Font.PLAIN, 12));
+        altYazi.setForeground(new Color(100, 116, 139));
+        altPanel.add(altYazi, BorderLayout.CENTER);
+
+        sidebar.add(markaPanel, BorderLayout.NORTH);
+        sidebar.add(menuPanel, BorderLayout.CENTER);
+        sidebar.add(altPanel, BorderLayout.SOUTH);
+        return sidebar;
+    }
+
+    private void menuButonuEkle(JPanel hedef, String metin, String kartAdi) {
+        SidebarButon btn = new SidebarButon(metin, kartAdi);
+        btn.addActionListener(e -> sayfayaGec(kartAdi));
+        menuButonlari.add(btn);
+        hedef.add(btn);
+        hedef.add(Box.createVerticalStrut(6));
+    }
+
+    private void sayfayaGec(String kartAdi) {
+        for (SidebarButon btn : menuButonlari) {
+            btn.setAktif(btn.kartAdi.equals(kartAdi));
+        }
+
+        switch (kartAdi) {
+            case KART_ETKINLIK:
                 EtkinlikleriYukle();
-            } else if (secili == 1) {
+                break;
+            case KART_SORGU:
                 sorguPaneli.verileriYenile();
-            } else if (secili == 2) {
+                break;
+            case KART_KATILIMCI:
                 katilimciPaneli.katilimcilariYukle();
-            } else if (secili == 3) {
+                break;
+            case KART_BASVURU:
                 basvuruPaneli.verileriYenile();
-            }
-        });
-
-        form.add(sekmeler);
+                break;
+        }
+        icerikKartlari.show(icerikAlani, kartAdi);
     }
 
     public void paneller() {
@@ -299,7 +391,7 @@ public class formUI {
 
     // HashSet: aynı ad ve tarihte ikinci kaydı engeller
     public boolean KayitVarMi(String isim, String tarih, int haricSatir) {
-        Locale tr = new Locale("tr", "TR");
+        Locale tr = Locale.forLanguageTag("tr-TR");
         HashSet<String> mevcutlar = new HashSet<>();
         for (int i = 0; i < tabloModel.getRowCount(); i++) {
             if (i != haricSatir) {
@@ -733,5 +825,65 @@ public class formUI {
             etkinlikler.add(etkinlik);
         }
         dosyaIslemleri.EtkinlikleriKaydet(etkinlikler);
+    }
+
+    // Sidebar Navigasyon Butonu (Ozan'ın eklediği menü)
+    private static class SidebarButon extends JButton {
+        final String kartAdi;
+        private boolean aktif = false;
+        private boolean uzerinde = false;
+
+        SidebarButon(String metin, String kartAdi) {
+            super(metin);
+            this.kartAdi = kartAdi;
+
+            setFont(new Font(Tema.FONT_ADI, Font.BOLD, 14));
+            setForeground(Tema.SIDEBAR_YAZI);
+            setHorizontalAlignment(SwingConstants.LEFT);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+            setBorder(new EmptyBorder(12, 16, 12, 16));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    uzerinde = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    uzerinde = false;
+                    repaint();
+                }
+            });
+        }
+
+        void setAktif(boolean aktif) {
+            this.aktif = aktif;
+            setForeground(aktif ? Color.WHITE : Tema.SIDEBAR_YAZI);
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            if (aktif) {
+                g2.setColor(Tema.SIDEBAR_AKTIF);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            } else if (uzerinde) {
+                g2.setColor(Tema.SIDEBAR_HOVER);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            }
+
+            g2.dispose();
+            super.paintComponent(g);
+        }
     }
 }
