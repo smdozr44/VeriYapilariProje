@@ -3,10 +3,17 @@ package form;
 import model.Etkinlik;
 import service.BasvuruManager;
 import veriTabani.EtkinlikDosyaIslemleri;
+import veriTabani.KatilimciDosyaIslemleri;
 
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
+import javax.swing.text.JTextComponent;
 import java.awt.*;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
@@ -20,15 +27,6 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.text.AbstractDocument;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DocumentFilter;
-import javax.swing.text.JTextComponent;
-
 public class formUI {
 
     private static final String KART_ETKINLIK = "ETKINLIK";
@@ -41,64 +39,54 @@ public class formUI {
     JPanel icerikAlani = new JPanel(icerikKartlari);
     JPanel yonetimPaneli = new JPanel();
 
-    // Sol menü butonları (Ozan'ın eklediği menü)
+    // Sol menü butonları
     private final ArrayList<SidebarButon> menuButonlari = new ArrayList<>();
+    private String aktifKart = KART_ETKINLIK;
 
-    JPanel baslikPanel = new JPanel();
-    JPanel formPanel = new JPanel();
-    JPanel tabloPanel = new JPanel();
+    // KPI etiketleri
+    private final JLabel kpiEtkinlikLbl = new JLabel("0");
+    private final JLabel kpiKatilimciLbl = new JLabel("0");
+    private final JLabel kpiAsilLbl = new JLabel("0");
+    private final JLabel kpiYedekLbl = new JLabel("0");
 
-    JLabel baslikLabel = new JLabel("KAMPÜS ETKİNLİK YÖNETİM SİSTEMİ");
-    JLabel formBaslik = new JLabel("ETKİNLİK BİLGİLERİ");
-
-    JLabel etkinlikIsimLabel = new JLabel("Etkinlik Adı");
-    JLabel tarihLabel = new JLabel("Tarih");
-    JLabel etkinlikTuruLabel = new JLabel("Etkinlik Türü");
-    JLabel konumLabel = new JLabel("Konum");
-    JLabel kontenjanLabel = new JLabel("Kontenjan");
-    JLabel aciklamaLabel = new JLabel("Açıklama");
-
+    // Form bileşenleri
     JTextField etkinlikIsimField = new JTextField();
     JTextField tarihField = new JTextField();
     JTextField konumField = new JTextField();
     JTextField kontenjanField = new JTextField();
 
-    JButton takvimButonu = new JButton("...");
+    JButton takvimButonu = Tema.modernButon("Seç", Tema.MAVI);
 
     JComboBox<String> etkinlikTuruCombo = new JComboBox<>(
             new String[]{
-                    "Seminer",
-                    "Konferans",
-                    "Eğitim",
-                    "Sosyal Etkinlik",
-                    "Yarışma",
-                    "Workshop",
-                    "Diğer"
+                    "Seminer", "Konferans", "Eğitim",
+                    "Sosyal Etkinlik", "Yarışma", "Workshop", "Diğer"
             }
     );
 
-    JTextArea aciklamaArea = new JTextArea();
-    JScrollPane aciklamaScroll = new JScrollPane(aciklamaArea);
+    JTextArea aciklamaArea = new JTextArea(3, 20);
 
-    JButton ekleButonu = new JButton("Etkinlik Ekle");
-    JButton guncelleButonu = new JButton("Güncelle");
-    JButton silButonu = new JButton("Sil");
-    JButton geriAlButonu = new JButton("Geri Al");
-    JButton istatistikButonu = new JButton("Tür Sayısı");
+    JButton ekleButonu = Tema.modernButon("Etkinlik Ekle", Tema.MAVI);
+    JButton guncelleButonu = Tema.modernButon("Güncelle", Tema.TURUNCU);
+    JButton silButonu = Tema.modernButon("Sil", Tema.KIRMIZI);
+    JButton geriAlButonu = Tema.modernButon("Geri Al", Tema.YESIL);
+    JButton istatistikButonu = Tema.modernButon("Tür Sayısı", Tema.LACIVERT);
+    JButton temizleButonu = Tema.modernButon("Temizle", Tema.GRI_BUTON);
 
     // Stack (LIFO): en son silinen etkinlik ilk geri gelir
     Deque<Object[]> silinenler = new ArrayDeque<>();
 
     JTable etkinlikTablosu;
     DefaultTableModel tabloModel;
-    JScrollPane tabloScroll;
 
-    int sonrakiID = 1;
+    // 8 basamaklı başlangıç ID'si (int sınırları içinde: 20260001, 20260002, ...)
+    int sonrakiID = 20260001;
 
     LocalDate secilenTarih = LocalDate.now();
     DateTimeFormatter tarihFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     EtkinlikDosyaIslemleri dosyaIslemleri = new EtkinlikDosyaIslemleri();
+    KatilimciDosyaIslemleri katilimciDosya = new KatilimciDosyaIslemleri();
     BasvuruManager basvuruManager = new BasvuruManager();
 
     EtkinlikSorguPaneli sorguPaneli;
@@ -106,36 +94,26 @@ public class formUI {
     BasvuruPaneli basvuruPaneli;
 
     public void FormCalistir() {
-        FormUi();
-        paneller();
-        labels();
-        textFields();
-        textArea();
-        buttons();
-        TabloOlustur();
-        pencereBoyutuDegisti();
-
-        sayfayaGec(KART_ETKINLIK);
-        form.setVisible(true);
-    }
-
-    public void FormUi() {
         form.setTitle("Kampüs Etkinlik Yönetim Sistemi");
-        java.net.URL ikonUrl = formUI.class.getResource("/ikon.png");
-        if (ikonUrl != null) {
-            form.setIconImage(new ImageIcon(ikonUrl).getImage());
-        }
-        form.setExtendedState(JFrame.MAXIMIZED_BOTH);
         form.setMinimumSize(new Dimension(1180, 740));
         form.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        form.setLocationRelativeTo(null);
         form.setLayout(new BorderLayout());
+        form.getContentPane().setBackground(Tema.ARKA_PLAN);
 
-        yonetimPaneli.setLayout(null);
+        // Pencere ikonu (src/ikon.png)
+        try {
+            java.net.URL ikonUrl = getClass().getResource("/ikon.png");
+            if (ikonUrl != null) {
+                form.setIconImage(new ImageIcon(ikonUrl).getImage());
+            }
+        } catch (Exception ignored) {
+        }
 
         sorguPaneli = new EtkinlikSorguPaneli(basvuruManager);
         katilimciPaneli = new KatilimciPaneli(basvuruManager);
         basvuruPaneli = new BasvuruPaneli(basvuruManager);
+
+        yonetimSayfasiniKur();
 
         icerikAlani.setBackground(Tema.ARKA_PLAN);
         icerikAlani.add(yonetimPaneli, KART_ETKINLIK);
@@ -145,6 +123,12 @@ public class formUI {
 
         form.add(sidebarOlustur(), BorderLayout.WEST);
         form.add(icerikAlani, BorderLayout.CENTER);
+
+        sayfayaGec(KART_ETKINLIK);
+
+        form.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        form.setLocationRelativeTo(null);
+        form.setVisible(true);
     }
 
     private JPanel sidebarOlustur() {
@@ -167,54 +151,51 @@ public class formUI {
         baslik.setForeground(Color.WHITE);
 
         markaPanel.add(projeKodu);
-        markaPanel.add(Box.createVerticalStrut(4));
+        markaPanel.add(Box.createVerticalStrut(6));
         markaPanel.add(baslik);
 
         // Menü Butonları
         JPanel menuPanel = new JPanel();
         menuPanel.setOpaque(false);
         menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
-        menuPanel.setBorder(new EmptyBorder(8, 12, 12, 12));
+        menuPanel.setBorder(new EmptyBorder(10, 12, 12, 12));
 
         JLabel menuBaslik = new JLabel("MENÜ");
-        menuBaslik.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 11));
+        menuBaslik.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 10));
         menuBaslik.setForeground(new Color(100, 116, 139));
-        menuBaslik.setBorder(new EmptyBorder(0, 10, 8, 0));
+        menuBaslik.setBorder(new EmptyBorder(0, 10, 10, 0));
         menuBaslik.setAlignmentX(Component.LEFT_ALIGNMENT);
         menuPanel.add(menuBaslik);
 
-        menuButonuEkle(menuPanel, "Etkinlik Yönetimi", KART_ETKINLIK);
-        menuButonuEkle(menuPanel, "Sorgula & Sırala", KART_SORGU);
-        menuButonuEkle(menuPanel, "Katılımcı Yönetimi", KART_KATILIMCI);
-        menuButonuEkle(menuPanel, "Başvuru & Yedek", KART_BASVURU);
+        SidebarButon b1 = new SidebarButon("Etkinlik Yönetimi", KART_ETKINLIK);
+        SidebarButon b2 = new SidebarButon("Sorgula & Sırala", KART_SORGU);
+        SidebarButon b3 = new SidebarButon("Katılımcı Yönetimi", KART_KATILIMCI);
+        SidebarButon b4 = new SidebarButon("Başvuru & Yedek", KART_BASVURU);
+
+        for (SidebarButon b : new SidebarButon[]{b1, b2, b3, b4}) {
+            menuButonlari.add(b);
+            menuPanel.add(b);
+            menuPanel.add(Box.createVerticalStrut(6));
+        }
 
         // Alt Bilgi
-        JPanel altPanel = new JPanel(new BorderLayout());
-        altPanel.setOpaque(false);
-        altPanel.setBorder(new EmptyBorder(16, 22, 20, 22));
-        JLabel altYazi = new JLabel("Veri Yapıları Projesi");
-        altYazi.setFont(new Font(Tema.FONT_ADI, Font.PLAIN, 12));
-        altYazi.setForeground(new Color(100, 116, 139));
-        altPanel.add(altYazi, BorderLayout.CENTER);
+        JLabel altBilgi = new JLabel("Veri Yapıları Projesi");
+        altBilgi.setFont(new Font(Tema.FONT_ADI, Font.PLAIN, 11));
+        altBilgi.setForeground(new Color(100, 116, 139));
+        altBilgi.setBorder(new EmptyBorder(14, 22, 20, 22));
 
         sidebar.add(markaPanel, BorderLayout.NORTH);
         sidebar.add(menuPanel, BorderLayout.CENTER);
-        sidebar.add(altPanel, BorderLayout.SOUTH);
+        sidebar.add(altBilgi, BorderLayout.SOUTH);
         return sidebar;
     }
 
-    private void menuButonuEkle(JPanel hedef, String metin, String kartAdi) {
-        SidebarButon btn = new SidebarButon(metin, kartAdi);
-        btn.addActionListener(e -> sayfayaGec(kartAdi));
-        menuButonlari.add(btn);
-        hedef.add(btn);
-        hedef.add(Box.createVerticalStrut(6));
-    }
-
     private void sayfayaGec(String kartAdi) {
-        for (SidebarButon btn : menuButonlari) {
-            btn.setAktif(btn.kartAdi.equals(kartAdi));
+        aktifKart = kartAdi;
+        for (SidebarButon b : menuButonlari) {
+            b.repaint();
         }
+        icerikKartlari.show(icerikAlani, kartAdi);
 
         switch (kartAdi) {
             case KART_ETKINLIK:
@@ -230,168 +211,288 @@ public class formUI {
                 basvuruPaneli.verileriYenile();
                 break;
         }
-        icerikKartlari.show(icerikAlani, kartAdi);
     }
 
-    public void paneller() {
-        baslikPanel.setBounds(0, 0, 1200, 80);
-        baslikPanel.setBackground(new Color(23, 43, 77));
-        baslikPanel.setLayout(null);
+    private class SidebarButon extends JPanel {
+        private final String kartAdi;
+        private boolean hover = false;
 
-        formPanel.setBounds(20, 95, 350, 580);
-        formPanel.setBackground(new Color(240, 243, 247));
-        formPanel.setLayout(null);
+        SidebarButon(String metin, String kartAdi) {
+            this.kartAdi = kartAdi;
+            setOpaque(false);
+            setLayout(new BorderLayout());
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+            setPreferredSize(new Dimension(220, 44));
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        tabloPanel.setBounds(390, 95, 790, 580);
-        tabloPanel.setBackground(Color.WHITE);
-        tabloPanel.setLayout(null);
+            JLabel lbl = new JLabel(metin);
+            lbl.setFont(new Font(Tema.FONT_ADI, Font.BOLD, 13));
+            lbl.setForeground(Tema.SIDEBAR_YAZI);
+            lbl.setBorder(new EmptyBorder(0, 16, 0, 12));
+            add(lbl, BorderLayout.CENTER);
 
-        yonetimPaneli.add(baslikPanel);
-        yonetimPaneli.add(formPanel);
-        yonetimPaneli.add(tabloPanel);
-    }
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
 
-    public void labels() {
-        baslikLabel.setBounds(30, 15, 700, 50);
-        baslikLabel.setFont(new Font("Arial", Font.BOLD, 25));
-        baslikLabel.setForeground(Color.WHITE);
-        baslikPanel.add(baslikLabel);
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
 
-        formBaslik.setBounds(20, 10, 300, 30);
-        formBaslik.setFont(new Font("Arial", Font.BOLD, 20));
-        formBaslik.setForeground(new Color(23, 43, 77));
-        formPanel.add(formBaslik);
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    sayfayaGec(kartAdi);
+                }
+            });
+        }
 
-        etkinlikIsimLabel.setBounds(20, 45, 300, 22);
-        tarihLabel.setBounds(20, 104, 300, 22);
-        etkinlikTuruLabel.setBounds(20, 163, 300, 22);
-        konumLabel.setBounds(20, 222, 300, 22);
-        kontenjanLabel.setBounds(20, 281, 300, 22);
-        aciklamaLabel.setBounds(20, 340, 300, 22);
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        JLabel[] etiketler = {
-                etkinlikIsimLabel,
-                tarihLabel,
-                etkinlikTuruLabel,
-                konumLabel,
-                kontenjanLabel,
-                aciklamaLabel
-        };
+            boolean aktif = aktifKart.equals(kartAdi);
+            if (aktif) {
+                g2.setColor(Tema.SIDEBAR_AKTIF);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            } else if (hover) {
+                g2.setColor(Tema.SIDEBAR_HOVER);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            }
 
-        for (JLabel etiket : etiketler) {
-            etiket.setFont(new Font("Arial", Font.BOLD, 14));
-            etiket.setForeground(new Color(50, 50, 50));
-            formPanel.add(etiket);
+            JLabel lbl = (JLabel) getComponent(0);
+            lbl.setForeground(aktif || hover ? Color.WHITE : Tema.SIDEBAR_YAZI);
+            g2.dispose();
+            super.paintComponent(g);
         }
     }
 
-    public void textFields() {
-        int alanGenislik = formPanel.getWidth() - 40;
+    private void yonetimSayfasiniKur() {
+        yonetimPaneli.setLayout(new BorderLayout(0, 14));
+        yonetimPaneli.setBackground(Tema.ARKA_PLAN);
+        yonetimPaneli.setBorder(new EmptyBorder(22, 24, 24, 24));
 
-        etkinlikIsimField.setBounds(20, 68, alanGenislik, 30);
+        JPanel ust = new JPanel(new BorderLayout(0, 10));
+        ust.setOpaque(false);
+        ust.add(
+                Tema.sayfaBasligi(
+                        "Etkinlik Yönetimi",
+                        "Etkinlikleri ekleyin, güncelleyin veya silin. Değişiklikler tüm sekmelere anında yansır"
+                ),
+                BorderLayout.NORTH
+        );
 
-        tarihField.setBounds(20, 127, alanGenislik - 45, 30);
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 14, 0));
+        kpiGrid.setOpaque(false);
+        kpiGrid.add(Tema.ozetKarti("Toplam Etkinlik", kpiEtkinlikLbl, Tema.MAVI));
+        kpiGrid.add(Tema.ozetKarti("Toplam Katılımcı", kpiKatilimciLbl, Tema.YESIL));
+        kpiGrid.add(Tema.ozetKarti("Asil Başvuru", kpiAsilLbl, Tema.LACIVERT));
+        kpiGrid.add(Tema.ozetKarti("Yedek Kuyruğu", kpiYedekLbl, Tema.TURUNCU));
+        ust.add(kpiGrid, BorderLayout.CENTER);
+
+        JPanel govde = new JPanel(new BorderLayout(18, 0));
+        govde.setOpaque(false);
+        govde.add(formKartiOlustur(), BorderLayout.WEST);
+        govde.add(tabloKartiOlustur(), BorderLayout.CENTER);
+
+        yonetimPaneli.add(ust, BorderLayout.NORTH);
+        yonetimPaneli.add(govde, BorderLayout.CENTER);
+
+        TabloOlustur();
+    }
+
+    private JPanel formKartiOlustur() {
+        Tema.KartPanel kart = new Tema.KartPanel();
+        kart.setPreferredSize(new Dimension(360, 0));
+        kart.setLayout(new BorderLayout());
+        kart.setBorder(new EmptyBorder(18, 20, 18, 20));
+
+        JPanel ic = new JPanel();
+        ic.setOpaque(false);
+        ic.setLayout(new BoxLayout(ic, BoxLayout.Y_AXIS));
+
+        JLabel baslik = new JLabel("ETKİNLİK BİLGİLERİ");
+        baslik.setFont(Tema.FONT_KART_BASLIK);
+        baslik.setForeground(Tema.YAZI_KOYU);
+        baslik.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        Tema.alanStili(etkinlikIsimField);
+        etkinlikIsimField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        etkinlikIsimField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         tarihField.setEditable(false);
         tarihField.setText(secilenTarih.format(tarihFormat));
-
-        takvimButonu.setBounds(alanGenislik - 15, 127, 35, 30);
-
-        etkinlikTuruCombo.setBounds(20, 186, alanGenislik, 30);
-        konumField.setBounds(20, 245, alanGenislik, 30);
-        kontenjanField.setBounds(20, 304, alanGenislik, 30);
-
-        JTextField[] alanlar = {
-                etkinlikIsimField,
-                tarihField,
-                konumField,
-                kontenjanField
-        };
-
-        for (JTextField alan : alanlar) {
-            alan.setFont(new Font("Arial", Font.PLAIN, 14));
-            alan.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(200, 205, 215)),
-                    BorderFactory.createEmptyBorder(4, 10, 4, 10)
-            ));
-            formPanel.add(alan);
-        }
-
-        etkinlikTuruCombo.setFont(new Font("Arial", Font.PLAIN, 14));
-        formPanel.add(etkinlikTuruCombo);
-
-        takvimButonu.setFont(new Font("Arial", Font.BOLD, 14));
-        takvimButonu.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        takvimButonu.setFocusPainted(false);
-        formPanel.add(takvimButonu);
-
+        Tema.alanStili(tarihField);
+        takvimButonu.setPreferredSize(new Dimension(72, 34));
         takvimButonu.addActionListener(e -> TakvimAc());
+
+        JPanel tarihSatir = new JPanel(new BorderLayout(8, 0));
+        tarihSatir.setOpaque(false);
+        tarihSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        tarihSatir.setAlignmentX(Component.LEFT_ALIGNMENT);
+        tarihSatir.add(tarihField, BorderLayout.CENTER);
+        tarihSatir.add(takvimButonu, BorderLayout.EAST);
+
+        Tema.comboStili(etkinlikTuruCombo);
+        etkinlikTuruCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        etkinlikTuruCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        Tema.alanStili(konumField);
+        konumField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        konumField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        Tema.alanStili(kontenjanField);
+        kontenjanField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        kontenjanField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        aciklamaArea.setFont(Tema.FONT_NORMAL);
+        aciklamaArea.setForeground(Tema.YAZI_KOYU);
+        aciklamaArea.setLineWrap(true);
+        aciklamaArea.setWrapStyleWord(true);
+        aciklamaArea.setBorder(new EmptyBorder(6, 8, 6, 8));
+        JScrollPane aciklamaScroll = new JScrollPane(aciklamaArea);
+        Tema.scrollStili(aciklamaScroll);
+        aciklamaScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
+        aciklamaScroll.setPreferredSize(new Dimension(300, 74));
+        aciklamaScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         KarakterFiltresiUygula(etkinlikIsimField, false);
         KarakterFiltresiUygula(konumField, false);
         KarakterFiltresiUygula(kontenjanField, true);
-    }
-
-    public void textArea() {
-        aciklamaArea.setFont(new Font("Arial", Font.PLAIN, 14));
-        aciklamaArea.setLineWrap(true);
-        aciklamaArea.setWrapStyleWord(true);
-        aciklamaArea.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-
-        aciklamaScroll.setBounds(20, 363, formPanel.getWidth() - 40, 65);
-        aciklamaScroll.setBorder(BorderFactory.createLineBorder(new Color(200, 205, 215)));
-
-        formPanel.add(aciklamaScroll);
         KarakterFiltresiUygula(aciklamaArea, false);
-    }
 
-    public void buttons() {
-        ekleButonu.setBounds(20, 440, formPanel.getWidth() - 40, 36);
-        ekleButonu.setBackground(new Color(23, 43, 77));
-        ekleButonu.setForeground(Color.WHITE);
-        ekleButonu.setFont(new Font("Arial", Font.BOLD, 14));
-        ekleButonu.setFocusPainted(false);
-        ekleButonu.setBorderPainted(false);
-        ekleButonu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        ekleButonu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        ekleButonu.setAlignmentX(Component.LEFT_ALIGNMENT);
         ekleButonu.addActionListener(e -> EtkinlikEkle());
-        formPanel.add(ekleButonu);
 
-        guncelleButonu.setBounds(20, 484, formPanel.getWidth() - 40, 36);
-        guncelleButonu.setBackground(new Color(230, 155, 45));
-        guncelleButonu.setForeground(Color.WHITE);
-        guncelleButonu.setFont(new Font("Arial", Font.BOLD, 14));
-        guncelleButonu.setFocusPainted(false);
-        guncelleButonu.setBorderPainted(false);
-        guncelleButonu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JPanel butonGrid = new JPanel(new GridLayout(2, 2, 8, 8));
+        butonGrid.setOpaque(false);
+        butonGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
+        butonGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         guncelleButonu.addActionListener(e -> EtkinlikGuncelle());
-        formPanel.add(guncelleButonu);
-
-        silButonu.setBounds(20, 528, formPanel.getWidth() - 40, 36);
-        silButonu.setBackground(new Color(190, 55, 55));
-        silButonu.setForeground(Color.WHITE);
-        silButonu.setFont(new Font("Arial", Font.BOLD, 14));
-        silButonu.setFocusPainted(false);
-        silButonu.setBorderPainted(false);
-        silButonu.setCursor(new Cursor(Cursor.HAND_CURSOR));
         silButonu.addActionListener(e -> EtkinlikSil());
-        formPanel.add(silButonu);
-
-        geriAlButonu.setBackground(new Color(60, 130, 80));
-        istatistikButonu.setBackground(new Color(80, 90, 110));
-        for (JButton buton : new JButton[]{geriAlButonu, istatistikButonu}) {
-            buton.setForeground(Color.WHITE);
-            buton.setFont(new Font("Arial", Font.BOLD, 14));
-            buton.setFocusPainted(false);
-            buton.setBorderPainted(false);
-            buton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            formPanel.add(buton);
-        }
         geriAlButonu.addActionListener(e -> SilineniGeriAl());
         istatistikButonu.addActionListener(e -> TurIstatistigiGoster());
+
+        butonGrid.add(guncelleButonu);
+        butonGrid.add(istatistikButonu);
+        butonGrid.add(silButonu);
+        butonGrid.add(geriAlButonu);
+
+        temizleButonu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        temizleButonu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        temizleButonu.addActionListener(e -> formuTemizle());
+
+        ic.add(baslik);
+        ic.add(Box.createVerticalStrut(12));
+        ic.add(Tema.formEtiketi("Etkinlik Adı"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(etkinlikIsimField);
+        ic.add(Box.createVerticalStrut(9));
+        ic.add(Tema.formEtiketi("Tarih"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(tarihSatir);
+        ic.add(Box.createVerticalStrut(9));
+        ic.add(Tema.formEtiketi("Etkinlik Türü"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(etkinlikTuruCombo);
+        ic.add(Box.createVerticalStrut(9));
+        ic.add(Tema.formEtiketi("Konum"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(konumField);
+        ic.add(Box.createVerticalStrut(9));
+        ic.add(Tema.formEtiketi("Kontenjan"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(kontenjanField);
+        ic.add(Box.createVerticalStrut(9));
+        ic.add(Tema.formEtiketi("Açıklama"));
+        ic.add(Box.createVerticalStrut(4));
+        ic.add(aciklamaScroll);
+        ic.add(Box.createVerticalStrut(12));
+        ic.add(ekleButonu);
+        ic.add(Box.createVerticalStrut(8));
+        ic.add(butonGrid);
+        ic.add(Box.createVerticalStrut(8));
+        ic.add(temizleButonu);
+
+        JScrollPane formScroll = new JScrollPane(ic);
+        formScroll.setBorder(null);
+        formScroll.setOpaque(false);
+        formScroll.getViewport().setOpaque(false);
+        kart.add(formScroll, BorderLayout.CENTER);
+        return kart;
+    }
+
+    private JPanel tabloKartiOlustur() {
+        Tema.KartPanel kart = new Tema.KartPanel();
+        kart.setLayout(new BorderLayout(0, 10));
+        kart.setBorder(new EmptyBorder(18, 20, 18, 20));
+
+        JLabel baslik = new JLabel("KAYITLI ETKİNLİKLER");
+        baslik.setFont(Tema.FONT_KART_BASLIK);
+        baslik.setForeground(Tema.YAZI_KOYU);
+
+        String[] sutunlar = {
+                "ID", "Etkinlik Adı", "Tarih", "Etkinlik Türü", "Konum", "Kontenjan", "Açıklama"
+        };
+
+        tabloModel = new DefaultTableModel(sutunlar, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        etkinlikTablosu = new JTable(tabloModel);
+        Tema.tabloStiliUygula(etkinlikTablosu);
+
+        JScrollPane tabloScroll = new JScrollPane(etkinlikTablosu);
+        Tema.scrollStili(tabloScroll);
+
+        kart.add(baslik, BorderLayout.NORTH);
+        kart.add(tabloScroll, BorderLayout.CENTER);
+        return kart;
+    }
+
+    public void TabloOlustur() {
+        // ID sütunu artık GÖRÜNÜR (8 basamaklı ID için uygun genişlik)
+        etkinlikTablosu.getColumnModel().getColumn(0).setMinWidth(90);
+        etkinlikTablosu.getColumnModel().getColumn(0).setPreferredWidth(100);
+        etkinlikTablosu.getColumnModel().getColumn(0).setMaxWidth(125);
+
+        etkinlikTablosu.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                EtkinlikSec();
+            }
+        });
+
+        EtkinlikleriYukle();
+    }
+
+    private void ozetKartlariniGuncelle() {
+        ArrayList<Etkinlik> etkinlikler = basvuruManager.etkinlikleriVeBasvurulariYukle();
+        int asilToplam = 0;
+        int yedekToplam = 0;
+        for (Etkinlik e : etkinlikler) {
+            asilToplam += e.getAsilKayitSayisi();
+            yedekToplam += e.getYedekListesi().getBoyut();
+        }
+        kpiEtkinlikLbl.setText(String.valueOf(tabloModel.getRowCount()));
+        kpiKatilimciLbl.setText(String.valueOf(katilimciDosya.KatilimcilariOku().size()));
+        kpiAsilLbl.setText(String.valueOf(asilToplam));
+        kpiYedekLbl.setText(String.valueOf(yedekToplam));
     }
 
     // HashSet: aynı ad ve tarihte ikinci kaydı engeller
     public boolean KayitVarMi(String isim, String tarih, int haricSatir) {
-        Locale tr = Locale.forLanguageTag("tr-TR");
+        Locale tr = new Locale("tr", "TR");
         HashSet<String> mevcutlar = new HashSet<>();
         for (int i = 0; i < tabloModel.getRowCount(); i++) {
             if (i != haricSatir) {
@@ -435,6 +536,7 @@ public class formUI {
 
         tabloModel.addRow(silinenler.pop());
         DosyayiGuncelle();
+        ozetKartlariniGuncelle();
     }
 
     public void TakvimAc() {
@@ -477,7 +579,7 @@ public class formUI {
             for (int gun = 1; gun <= ayGunSayisi; gun++) {
                 int secilecekGun = gun;
                 JButton gunButonu = new JButton(String.valueOf(gun));
-                gunButonu.setFont(new Font("Arial", Font.PLAIN, 13));
+                gunButonu.setFont(new Font(Tema.FONT_ADI, Font.PLAIN, 13));
                 gunButonu.setMargin(new Insets(1, 1, 1, 1));
                 gunButonu.setFocusPainted(false);
                 gunButonu.setPreferredSize(new Dimension(45, 35));
@@ -510,7 +612,6 @@ public class formUI {
     }
 
     // Harf (Türkçe dahil), rakam ve boşluk dışındaki karakterleri engeller.
-    // sadeceRakam true ise yalnızca rakam girilebilir.
     public void KarakterFiltresiUygula(JTextComponent alan, boolean sadeceRakam) {
         AbstractDocument belge = (AbstractDocument) alan.getDocument();
         belge.setDocumentFilter(new DocumentFilter() {
@@ -542,6 +643,17 @@ public class formUI {
                 fb.replace(offset, length, temiz, attributes);
             }
         });
+    }
+
+    private void formuTemizle() {
+        etkinlikIsimField.setText("");
+        konumField.setText("");
+        kontenjanField.setText("");
+        aciklamaArea.setText("");
+        secilenTarih = LocalDate.now();
+        tarihField.setText(secilenTarih.format(tarihFormat));
+        etkinlikTuruCombo.setSelectedIndex(0);
+        etkinlikTablosu.clearSelection();
     }
 
     public void EtkinlikEkle() {
@@ -584,15 +696,9 @@ public class formUI {
         });
         sonrakiID++;
 
+        ozetKartlariniGuncelle();
         JOptionPane.showMessageDialog(form, "Etkinlik başarıyla eklendi!");
-
-        etkinlikIsimField.setText("");
-        konumField.setText("");
-        kontenjanField.setText("");
-        aciklamaArea.setText("");
-        secilenTarih = LocalDate.now();
-        tarihField.setText(secilenTarih.format(tarihFormat));
-        etkinlikTuruCombo.setSelectedIndex(0);
+        formuTemizle();
     }
 
     public void EtkinlikSil() {
@@ -619,6 +725,7 @@ public class formUI {
             tabloModel.removeRow(seciliSatir);
             DosyayiGuncelle();
             basvuruManager.etkinlikSilindigindeTemizle(silinenId);
+            ozetKartlariniGuncelle();
             JOptionPane.showMessageDialog(form, "Etkinlik başarıyla silindi!");
         }
     }
@@ -706,87 +813,8 @@ public class formUI {
         tabloModel.setValueAt(aciklama, seciliSatir, 6);
 
         DosyayiGuncelle();
+        ozetKartlariniGuncelle();
         JOptionPane.showMessageDialog(form, "Etkinlik başarıyla güncellendi!");
-    }
-
-    public void TabloOlustur() {
-        String[] sutunlar = {
-                "ID", "Etkinlik Adı", "Tarih", "Etkinlik Türü", "Konum", "Kontenjan", "Açıklama"
-        };
-
-        tabloModel = new DefaultTableModel(sutunlar, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        etkinlikTablosu = new JTable(tabloModel);
-        etkinlikTablosu.setFont(new Font("Arial", Font.PLAIN, 14));
-        etkinlikTablosu.setRowHeight(35);
-        etkinlikTablosu.getTableHeader().setFont(new Font("Arial", Font.BOLD, 14));
-        etkinlikTablosu.getTableHeader().setBackground(new Color(23, 43, 77));
-        etkinlikTablosu.getTableHeader().setForeground(Color.WHITE);
-        etkinlikTablosu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-        etkinlikTablosu.getColumnModel().getColumn(0).setMinWidth(0);
-        etkinlikTablosu.getColumnModel().getColumn(0).setMaxWidth(0);
-        etkinlikTablosu.getColumnModel().getColumn(0).setWidth(0);
-
-        tabloScroll = new JScrollPane(etkinlikTablosu);
-        tabloScroll.setBounds(15, 15, tabloPanel.getWidth() - 30, tabloPanel.getHeight() - 30);
-
-        etkinlikTablosu.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                EtkinlikSec();
-            }
-        });
-
-        tabloPanel.add(tabloScroll);
-        EtkinlikleriYukle();
-    }
-
-    public void pencereBoyutuDegisti() {
-        yonetimPaneli.addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                int genislik = yonetimPaneli.getWidth();
-                int yukseklik = yonetimPaneli.getHeight();
-
-                baslikPanel.setBounds(0, 0, genislik, 80);
-                formPanel.setBounds(20, 95, (int) (genislik * 0.30), Math.max(yukseklik - 115, 580));
-
-                int tabloX = (int) (genislik * 0.33);
-                tabloPanel.setBounds(tabloX, 95, genislik - tabloX - 20, Math.max(yukseklik - 115, 580));
-
-                int etiketGenislik = formPanel.getWidth() - 40;
-
-                formBaslik.setBounds(20, 10, etiketGenislik, 30);
-                etkinlikIsimLabel.setBounds(20, 45, etiketGenislik, 22);
-                tarihLabel.setBounds(20, 104, etiketGenislik, 22);
-                etkinlikTuruLabel.setBounds(20, 163, etiketGenislik, 22);
-                konumLabel.setBounds(20, 222, etiketGenislik, 22);
-                kontenjanLabel.setBounds(20, 281, etiketGenislik, 22);
-                aciklamaLabel.setBounds(20, 340, etiketGenislik, 22);
-
-                etkinlikIsimField.setBounds(20, 68, etiketGenislik, 30);
-                tarihField.setBounds(20, 127, etiketGenislik - 45, 30);
-                takvimButonu.setBounds(etiketGenislik - 15, 127, 35, 30);
-                etkinlikTuruCombo.setBounds(20, 186, etiketGenislik, 30);
-                konumField.setBounds(20, 245, etiketGenislik, 30);
-                kontenjanField.setBounds(20, 304, etiketGenislik, 30);
-                aciklamaScroll.setBounds(20, 363, etiketGenislik, 65);
-
-                ekleButonu.setBounds(20, 440, etiketGenislik, 36);
-                int yarim = (etiketGenislik - 10) / 2;
-                guncelleButonu.setBounds(20, 484, yarim, 36);
-                istatistikButonu.setBounds(30 + yarim, 484, yarim, 36);
-                silButonu.setBounds(20, 528, yarim, 36);
-                geriAlButonu.setBounds(30 + yarim, 528, yarim, 36);
-
-                tabloScroll.setBounds(15, 15, tabloPanel.getWidth() - 30, tabloPanel.getHeight() - 30);
-            }
-        });
     }
 
     public void EtkinlikleriYukle() {
@@ -813,6 +841,7 @@ public class formUI {
                 System.out.println("Geçersiz etkinlik kaydı atlandı.");
             }
         }
+        ozetKartlariniGuncelle();
     }
 
     public void DosyayiGuncelle() {
@@ -825,65 +854,5 @@ public class formUI {
             etkinlikler.add(etkinlik);
         }
         dosyaIslemleri.EtkinlikleriKaydet(etkinlikler);
-    }
-
-    // Sidebar Navigasyon Butonu (Ozan'ın eklediği menü)
-    private static class SidebarButon extends JButton {
-        final String kartAdi;
-        private boolean aktif = false;
-        private boolean uzerinde = false;
-
-        SidebarButon(String metin, String kartAdi) {
-            super(metin);
-            this.kartAdi = kartAdi;
-
-            setFont(new Font(Tema.FONT_ADI, Font.BOLD, 14));
-            setForeground(Tema.SIDEBAR_YAZI);
-            setHorizontalAlignment(SwingConstants.LEFT);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setFocusPainted(false);
-            setCursor(new Cursor(Cursor.HAND_CURSOR));
-            setBorder(new EmptyBorder(12, 16, 12, 16));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-            setAlignmentX(Component.LEFT_ALIGNMENT);
-
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    uzerinde = true;
-                    repaint();
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    uzerinde = false;
-                    repaint();
-                }
-            });
-        }
-
-        void setAktif(boolean aktif) {
-            this.aktif = aktif;
-            setForeground(aktif ? Color.WHITE : Tema.SIDEBAR_YAZI);
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            if (aktif) {
-                g2.setColor(Tema.SIDEBAR_AKTIF);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-            } else if (uzerinde) {
-                g2.setColor(Tema.SIDEBAR_HOVER);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-            }
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
     }
 }
